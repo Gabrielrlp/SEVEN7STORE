@@ -252,6 +252,19 @@ test('frete demorado não apaga o que foi para o carrinho enquanto calculava', a
   assert.ok(text.includes(`/produto/${produto.slug}`) && text.includes('30130-000'));
 });
 
+test('subcategoria oculta some da trilha e dos atalhos, e o produto continua à venda', async () => {
+  const sub = await um("SELECT id FROM categorias WHERE slug = 'oversize'"), n = new Navegador();
+  await q('UPDATE produtos SET subcategoria_id = ? WHERE id = ?', [sub.id, produto.id]);
+  const paginas = async () => [(await n.abrir(`/produto/${produto.slug}`)).text, (await n.abrir('/categoria/camisas')).text.split('class="pilulas"')[1]?.split('</nav>')[0] || ''];
+  assert.ok((await paginas()).every(t => t.includes('/categoria/camisas/oversize')));
+  await q('UPDATE categorias SET ativo = 0 WHERE id = ?', [sub.id]);
+  try {
+    assert.equal((await n.abrir('/categoria/camisas/oversize')).status, 404);
+    const [ficha, atalhos] = await paginas();
+    assert.ok(ficha.includes('Comprar') && !ficha.split('class="trilha"')[1].split('</nav>')[0].includes('oversize') && !atalhos.includes('oversize'));
+  } finally { await q('UPDATE categorias SET ativo = 1 WHERE id = ?', [sub.id]); }
+});
+
 test('webhook: só com assinatura válida, e o valor é conferido no provedor', async () => {
   const { pedido } = await comprar(new Navegador(), produto);
   Object.assign(env.mercadoPago, { token: 'TESTE', segredoWebhook: 'segredo' });

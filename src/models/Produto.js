@@ -112,7 +112,8 @@ export const categoriasComFoto = () => q(`SELECT c.nome, c.slug, (SELECT v.image
 /** Subcategorias (ou marcas, em Tênis) que têm produto, para navegar dentro da categoria. */
 export async function atalhosDaCategoria({ id, slug, usa_marcas }) {
   const campo = usa_marcas ? 'marca' : 'subcategoria';
-  const linhas = await q(`SELECT v.${campo} AS nome, v.${campo}_slug AS slug FROM vw_catalogo v WHERE v.categoria_id = ? AND v.${campo}_id IS NOT NULL GROUP BY 1, 2 ORDER BY 1`, [id]);
+  const linhas = await q(`SELECT v.${campo} AS nome, v.${campo}_slug AS slug FROM vw_catalogo v WHERE v.categoria_id = ? AND v.${campo} IS NOT NULL
+    ${usa_marcas ? 'AND EXISTS (SELECT 1 FROM marcas m WHERE m.id = v.marca_id AND m.ativo = 1)' : ''} GROUP BY 1, 2 ORDER BY 1`, [id]);
   return linhas.map(l => ({ nome: l.nome, url: usa_marcas ? `/categoria/${slug}?marca=${l.slug}` : `/categoria/${slug}/${l.slug}` }));
 }
 

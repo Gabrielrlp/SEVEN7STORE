@@ -18,6 +18,7 @@ O que a loja faz para se proteger, onde isso está no código e o que depende de
 | Arquivo malicioso | Só JPG, PNG e WebP, sempre regravados. Metadados são removidos. | `src/services/imagens.js` |
 | Ver pedido de outra pessoa | O pedido abre só para o dono da conta ou com um código secreto. | `src/controllers/loja/checkout.js` |
 | Conta com o e-mail de outra pessoa | Dados ligados só ao e-mail aparecem apenas depois de confirmar o endereço. | `src/controllers/loja/conta.js` |
+| Script escondido em nome de produto | Os dados para buscadores (JSON-LD) trocam `<` por código, e a CSP barra scripts embutidos. | `src/middlewares/locais.js` |
 | Planilha maliciosa | Células que começariam uma fórmula são neutralizadas no CSV. | `src/services/csv.js` |
 
 **Cartão:** o cliente digita os dados na página do Mercado Pago. O site nunca recebe nem guarda número, validade ou código de segurança.

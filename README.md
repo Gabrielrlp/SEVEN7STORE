@@ -5,7 +5,12 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 - **Loja:** catálogo com filtros, busca, carrinho, cupom, frete, Pix e cartão, compra pelo WhatsApp, conta do cliente, trocas e avaliações.
 - **Painel (`/admin`):** vendas, pedidos, produtos, estoque, categorias, marcas, banners, promoções, cupons, frete, clientes, funcionários, permissões e auditoria.
 
-Outros guias: [colocar no ar](docs/DEPLOY.md) e [segurança](docs/SEGURANCA.md).
+| Guia | Para quem |
+| --- | --- |
+| [Guia do painel](docs/PAINEL.md) | Quem cuida da loja no dia a dia |
+| [Regras de negócio](docs/REGRAS.md) | Quem precisa saber como o sistema decide |
+| [Colocar no ar](docs/DEPLOY.md) | Quem instala no servidor |
+| [Segurança](docs/SEGURANCA.md) | Quem cuida da proteção da loja |
 
 ## Rodar no seu computador
 

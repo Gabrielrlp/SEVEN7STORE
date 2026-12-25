@@ -22,7 +22,7 @@ export const comprometidas = pedidoId => q(`SELECT di.pedido_item_id AS id, SUM(
   JOIN devolucoes d ON d.id = di.devolucao_id WHERE d.pedido_id = ? AND d.status <> 'recusada' GROUP BY di.pedido_item_id`, [pedidoId]);
 
 export const resolver = (id, { status, resposta, reembolso = 0, funcionarioId }) => q(
-  `UPDATE devolucoes SET status = ?, resposta = ?, reembolso = ?, funcionario_id = ?, resolvido_em = IF(? IN ('concluida','recusada'), UTC_TIMESTAMP(), NULL) WHERE id = ?`,
+  `UPDATE devolucoes SET status = ?, resposta = COALESCE(?, resposta), reembolso = ?, funcionario_id = ?, resolvido_em = IF(? IN ('concluida','recusada'), UTC_TIMESTAMP(), NULL) WHERE id = ?`,
   [status, resposta, reembolso, funcionarioId, status, id]);
 export const definirTroca = (itemId, variacaoId) => q('UPDATE devolucao_itens SET nova_variacao_id = ? WHERE id = ?', [variacaoId, itemId]);
 

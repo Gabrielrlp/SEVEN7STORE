@@ -188,6 +188,11 @@ test('venda manual baixa o estoque, registra o vendedor e só dá desconto quem 
   const p = await um("SELECT total, status, funcionario_id FROM pedidos WHERE origem = 'loja' ORDER BY id DESC LIMIT 1");
   assert.deepEqual(p, { total: 20000, status: 'entregue', funcionario_id: equipe.Vendedor.id });
   assert.equal(await saldo(produto.variacaoId), antes - 2);
+  const entrega = { cep: '30130-000', rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Belo Horizonte', uf: 'MG' }, zap = { ...venda, origem: 'whatsapp', status: 'pago', variacao: produto.variacaoId, quantidade: 1 };
+  assert.equal((await n.enviar('/admin/pedidos/novo', { ...zap, ...entrega, rua: '' })).status, 422, 'endereço pela metade');
+  const enviada = await n.enviar('/admin/pedidos/novo', { ...zap, ...entrega });
+  assert.equal(enviada.status, 302);
+  assert.ok((await n.abrir(enviada.headers.location)).text.includes('Belo Horizonte, MG'));
   const g = await nav.Gerente.enviar('/admin/pedidos/novo', { ...venda, desconto: '15,00', frete: '5,00' });
   assert.equal((await um('SELECT total FROM pedidos WHERE id = ?', [g.headers.location.split('/').pop()])).total, 19000);
   const achados = (await n.agente.get('/admin/pedidos/variacoes?q=cami')).body;

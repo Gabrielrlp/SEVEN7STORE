@@ -55,9 +55,9 @@ Vendas, cancelamentos e trocas mexem no estoque sozinhos. Não lance de novo à 
 | Enviado | Marcar como entregue quando chegar |
 | Entregue | Fim. O cliente já pode avaliar |
 
-O cliente recebe e-mail quando faz o pedido, quando o pagamento é confirmado, no envio e no cancelamento.
+O cliente recebe e-mail quando faz o pedido, quando o pagamento é confirmado, no envio, no cancelamento e em cada passo de uma troca ou devolução. A observação que você escreve ao mudar o status aparece para ele na página do pedido.
 
-**Venda pelo WhatsApp ou na loja física:** use **Registrar venda**. Ela baixa o estoque e entra nos relatórios. Um pedido registrado como “aguardando pagamento” **não vence sozinho**: marque como pago ou cancele.
+**Venda pelo WhatsApp ou na loja física:** use **Registrar venda**. Ela baixa o estoque e entra nos relatórios. Se a peça vai ser enviada, abra **Endereço de entrega** e preencha: o CEP completa a rua. Um pedido registrado como “aguardando pagamento” **não vence sozinho**: marque como pago ou cancele.
 
 **Cancelar um pedido pago não devolve o dinheiro.** O pedido fica com um aviso até você fazer o reembolso, na mesma tela.
 

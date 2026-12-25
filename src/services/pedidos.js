@@ -12,7 +12,7 @@ import * as email from './email.js';
 import * as pagamentos from './pagamentos.js';
 import { calcularTotais, problemaCupom, subtotalDe } from './precos.js';
 
-const avisar = (nome, pedido) => { email[nome](pedido).catch(email.registrarFalha); };
+const avisar = (nome, ...dados) => { email[nome](...dados).catch(email.registrarFalha); };
 
 /** Junta o que foi pedido (variação e quantidade) com preço e estoque atuais do banco. */
 export async function montarItens(linhas) {
@@ -204,7 +204,7 @@ export const solicitarDevolucao = (pedidoId, { tipo, motivo, itens }, funcionari
 
 /** Aprova, recusa ou conclui. Ao concluir: repõe o estoque, baixa a peça da troca e faz o reembolso. */
 export async function resolverDevolucao(devolucaoId, { acao, resposta, reporEstoque, reembolso, trocas = {}, funcionario }) {
-  return transacao(async () => {
+  const r = await transacao(async () => {
     const d = await Devolucao.travar(devolucaoId);
     if (!d) throw naoEncontrado('Solicitação não encontrada.');
     const destino = { aprovar: 'aprovada', recusar: 'recusada', concluir: 'concluida' }[acao];
@@ -244,4 +244,6 @@ export async function resolverDevolucao(devolucaoId, { acao, resposta, reporEsto
     }
     return { devolucao: d, destino, porFora };
   });
+  avisar('devolucaoAtualizada', await Pedido.porId(r.devolucao.pedido_id), { tipo: r.devolucao.tipo, destino: r.destino, resposta, reembolso: r.destino === 'concluida' ? reembolso : 0 });
+  return r;
 }

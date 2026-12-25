@@ -24,7 +24,7 @@
     <h2>Itens</h2>
     <ul class="itens itens-pedido"><% for (const i of itens) { %><li><span class="item-foto"><% if (i.imagem) { %><img src="<%= urlImagem(i.imagem, 480) %>" alt="" width="96" height="120"><% } else { %><%- include('../parciais/sem-foto') %><% } %></span><div class="item-info"><b><%= i.nome %></b><p>Tamanho <%= i.tamanho %>, <%= i.cor %></p><p><%= i.quantidade %> x <%= brl(i.preco_unitario) %></p></div><b class="item-total"><%= brl(i.quantidade * i.preco_unitario) %></b></li><% } %></ul>
     <h2>Andamento</h2>
-    <ol class="linha-tempo"><% for (const h of historico) { %><li><b><%= STATUS_PEDIDO[h.status] || h.status %></b><small><%= dataHora(h.criado_em) %></small></li><% } %></ol>
+    <ol class="linha-tempo"><% for (const h of historico) { %><li><b><%= STATUS_PEDIDO[h.status] || h.status %></b><small><%= dataHora(h.criado_em) %></small><% if (h.nota && h.autor !== 'Pagamento on-line') { %><span class="nota"><%= h.nota %></span><% } %></li><% } %></ol>
     <% if (p.rastreio) { %><p><%- icone('truck-fast') %> Rastreio: <b><%= p.rastreio %></b></p><% } %>
     <% if (devolucoes.length) { %><h2>Trocas e devoluções</h2><% for (const d of devolucoes) { %><div class="caixa"><p><b><%= d.tipo === 'troca' ? 'Troca' : 'Devolução' %></b>: <%= { solicitada: 'em análise', aprovada: 'aprovada', concluida: 'concluída', recusada: 'recusada' }[d.status] %>, aberta em <%= data(d.criado_em) %></p><p><%= d.itens.map(i => `${i.quantidade}x ${i.nome} (${i.tamanho})`).join(', ') %></p><% if (d.resposta) { %><p><b>Resposta da loja:</b> <%= d.resposta %></p><% } %></div><% } } %>
     <% if (devolviveis.length) { %>

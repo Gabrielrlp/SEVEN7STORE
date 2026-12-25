@@ -47,6 +47,18 @@ export const pedidoCancelado = p => enviar(p.email, `Pedido ${p.codigo} cancelad
   ? 'O pagamento não foi confirmado no prazo ou o pedido foi cancelado. Se ainda quiser as peças, é só refazer a compra.'
   : 'Seu pedido foi cancelado. Se você já pagou, a loja vai tratar do reembolso.'], linkPedido(p));
 
+export function devolucaoAtualizada(p, { tipo, destino, resposta, reembolso }) {
+  const troca = tipo === 'troca', nome = troca ? 'troca' : 'devolução';
+  const [resultado, explicacao] = {
+    aprovada: ['aprovada', 'Agora envie ou leve a peça para a loja. Se tiver dúvida de como fazer, responda pelo WhatsApp da loja.'],
+    recusada: ['não aprovada', 'Se quiser entender melhor, fale com a loja.'],
+    concluida: ['concluída', troca ? 'Recebemos a sua peça e separamos a nova.' : 'Recebemos a sua peça.']
+  }[destino];
+  return enviar(p.email, `Sua ${nome} foi ${resultado}: pedido ${p.codigo}`, [
+    explicacao, reembolso > 0 && `Valor devolvido: ${brl(reembolso)}. O prazo para aparecer depende do meio de pagamento.`, resposta && `Mensagem da loja: ${resposta}`
+  ].filter(Boolean), linkPedido(p));
+}
+
 export const recuperarSenha = (para, token, area) => enviar(para, 'Redefinir sua senha', [
   'Recebemos um pedido para trocar a sua senha. O link vale por 30 minutos e só pode ser usado uma vez.', 'Se não foi você, ignore este e-mail: a senha continua a mesma.'],
 { texto: 'Criar nova senha', url: `${env.url}${area === 'admin' ? '/admin' : '/conta'}/redefinir?token=${token}` });

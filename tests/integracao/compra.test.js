@@ -5,6 +5,7 @@ import { app, COMPRADOR, comprar, Configuracao, criarCliente, criarFrete, criarP
 import { env } from '../../src/config/env.js';
 import * as pedidos from '../../src/services/pedidos.js';
 import * as pagamentos from '../../src/services/pagamentos.js';
+import { enviados } from '../../src/services/email.js';
 import supertest from 'supertest';
 
 let produto;
@@ -182,6 +183,21 @@ test('troca não tira a peça dos vendidos, devolução tira; repor não soma em
   assert.equal(await saldo(produto.variacaoId), 9);
   await pedidos.resolverDevolucao(pendente.d, { acao: 'concluir', reporEstoque: true, reembolso: 0, funcionario });
   assert.equal(await saldo(produto.variacaoId), 9, 'a peça já tinha voltado');
+});
+
+test('cliente acompanha a troca: e-mail em cada passo, resposta guardada e observação visível', async () => {
+  const n = new Navegador(), { pedido, codigo } = await comprar(n, produto, { forma: 'credito' }), funcionario = { id: null, nome: 'Teste' };
+  await pagamentos.simular(pedido, true);
+  await pedidos.mudarStatus(pedido.id, 'enviado', { autor: 'Teste', nota: 'Saiu pela <transportadora>' });
+  const { id: itemId } = await um('SELECT id FROM pedido_itens');
+  enviados.length = 0;
+  const d = await pedidos.solicitarDevolucao(pedido.id, { tipo: 'devolucao', motivo: 'x', itens: [{ itemId, quantidade: 1 }] });
+  await pedidos.resolverDevolucao(d, { acao: 'aprovar', resposta: 'Pode trazer na loja', funcionario });
+  await pedidos.resolverDevolucao(d, { acao: 'concluir', resposta: null, reporEstoque: true, reembolso: 1000, funcionario });
+  assert.deepEqual(enviados.map(e => e.assunto), [`Sua devolução foi aprovada: pedido ${codigo}`, `Sua devolução foi concluída: pedido ${codigo}`]);
+  assert.ok(enviados[0].texto.includes('Pode trazer na loja') && enviados[1].texto.includes('10,00'));
+  const { text } = await n.abrir(`/pedido/${codigo}`);
+  assert.ok(text.includes('Saiu pela &lt;transportadora&gt;') && text.includes('Pode trazer na loja'));
 });
 
 test('reembolsos somados nunca passam do total, também na venda da equipe', async () => {

@@ -1,5 +1,5 @@
 import { Router, urlencoded } from 'express';
-import { sessaoAdmin } from '../config/sessao.js';
+import { gravarAntesDeRedirecionar, sessaoAdmin } from '../config/sessao.js';
 import * as acesso from '../controllers/admin/acesso.js';
 import * as configuracoes from '../controllers/admin/configuracoes.js';
 import { crud } from '../controllers/admin/crud.js';
@@ -15,7 +15,7 @@ import * as limites from '../middlewares/limites.js';
 import { csrf } from '../middlewares/seguranca.js';
 
 const r = Router();
-r.use(sessaoAdmin, carregarFuncionario, urlencoded({ extended: false, limit: '200kb', parameterLimit: 400 }), arquivos, csrf, locaisAdmin);
+r.use(sessaoAdmin, gravarAntesDeRedirecionar, carregarFuncionario, urlencoded({ extended: false, limit: '200kb', parameterLimit: 400 }), arquivos, csrf, locaisAdmin);
 
 // Antes de entrar
 r.get('/entrar', acesso.telaEntrar);
@@ -48,6 +48,7 @@ r.post('/produtos/:id/visibilidade', exigir('produtos.editar'), produtos.visibil
 r.post('/produtos/:id/excluir', exigir('produtos.editar'), produtos.excluir);
 r.post('/produtos/:id/imagens', exigir('produtos.editar'), produtos.enviarImagens);
 r.post('/produtos/:id/imagens/mover', exigir('produtos.editar'), produtos.moverImagem);
+r.post('/produtos/:id/imagens/cor', exigir('produtos.editar'), produtos.corImagem);
 r.post('/produtos/:id/imagens/remover', exigir('produtos.editar'), produtos.removerImagem);
 r.post('/produtos/:id/variacoes', exigir('produtos.editar'), produtos.criarVariacoes);
 r.post('/produtos/:id/variacoes/salvar', exigir('produtos.editar'), produtos.salvarVariacao);

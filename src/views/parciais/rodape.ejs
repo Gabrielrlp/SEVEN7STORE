@@ -45,6 +45,6 @@
   </div>
   <p class="direitos largura">© <%= new Date().getFullYear() %> <%= cfg.razao_social || 'Seven Store' %>. CNPJ: <%= cfg.cnpj || 'a preencher' %>. Todos os direitos reservados.</p>
 </footer>
-<a class="zap-flutuante" href="<%= zap('Olá! Vim pelo site da Seven Store.') %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %> aria-label="Falar com a loja pelo WhatsApp"><%- icone('whatsapp') %></a>
+<% if (!locals.semFlutuante) { %><a class="zap-flutuante" href="<%= zap('Olá! Vim pelo site da Seven Store.') %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %> aria-label="Falar com a loja pelo WhatsApp"><%- icone('whatsapp') %></a><% } %>
 </body>
 </html>

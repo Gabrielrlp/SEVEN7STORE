@@ -12,6 +12,7 @@ export async function publicas(pagina = 1) {
   ]);
   return { avaliacoes, total: resumo.total, media: resumo.media === null ? null : Number(resumo.media), paginas: Math.max(Math.ceil(resumo.total / 20), 1) };
 }
+export const recentes = limite => q(`${PUBLICA} ORDER BY a.id DESC LIMIT ?`, [String(limite)]);
 export const doProduto = produtoId => q(`${PUBLICA} AND a.produto_id = ? ORDER BY a.id DESC LIMIT 20`, [produtoId]);
 
 /** Itens entregues ao cliente que ele ainda não avaliou. */

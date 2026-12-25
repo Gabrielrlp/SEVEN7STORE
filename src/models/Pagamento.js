@@ -8,4 +8,10 @@ export const gravar = ({ pedidoId, provedor, provedorId, tipo, status, valor, da
    ON DUPLICATE KEY UPDATE status = n.status, valor = n.valor, tipo = n.tipo, dados = COALESCE(n.dados, pagamentos.dados)`,
   [pedidoId, provedor, String(provedorId), tipo, status, valor, dados && JSON.stringify(dados)]);
 
+export const FALTA_REEMBOLSO = 'Pedido pago e cancelado. Faça o reembolso ou, se já devolveu o dinheiro por fora, marque como resolvido.';
+/** Total já devolvido: pelo provedor ou, nas vendas da equipe, o que foi anotado nas devoluções. */
+export const devolvidoAoCliente = async pedidoId => (await um(`SELECT GREATEST(
+    (SELECT COALESCE(SUM(reembolsado), 0) FROM pagamentos WHERE pedido_id = ?),
+    (SELECT COALESCE(SUM(reembolso), 0) FROM devolucoes WHERE pedido_id = ?)) AS n`, [pedidoId, pedidoId])).n;
+
 export const somarReembolso = (id, valor) => q('UPDATE pagamentos SET reembolsado = reembolsado + ? WHERE id = ?', [valor, id]);

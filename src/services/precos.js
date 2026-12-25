@@ -28,6 +28,11 @@ export function calcularTotais({ itens, cupom = null, frete = 0, forma, pixPerce
   return { subtotal, desconto_cupom, desconto_pix, frete, total: produtos - desconto_pix + frete };
 }
 
+/** Quanto falta em produtos (já com o cupom) para o frete grátis da loja; null quando não há essa regra. */
+export function faltaFreteGratis(valorProdutos, acimaDe) {
+  return acimaDe > 0 ? Math.max(acimaDe - valorProdutos, 0) : null;
+}
+
 export function parcela(valor, vezes) {
   return Math.ceil(valor / Math.max(vezes, 1));
 }

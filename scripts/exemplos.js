@@ -41,6 +41,7 @@ for (const [nome, cat, sub, marca, preco, promo, cores, tamanhos, fotos, extra] 
   });
   const arquivos = fotos.length > 1 ? fotos.flatMap(f => [`${f}-1`, `${f}-2`]) : [1, 2, 3].map(n => `${fotos[0]}-${n}`);
   for (const a of arquivos) await Produto.adicionarImagem(produtoId, await imagem(a, 'produto'), null);
+  if (cores.length > 1) for (const [i, foto] of (await Produto.imagens(produtoId)).entries()) await Produto.definirCorImagem(produtoId, foto.id, await id('cores', cores[Math.floor(i / 2)]));
   for (const [c, cor] of cores.entries()) for (const [t, tamanho] of tamanhos.entries()) {
     const v = await Produto.criarVariacao(produtoId, { tamanho_id: await id('tamanhos', tamanho), cor_id: await id('cores', cor), estoque_minimo: 2 });
     const n = (t * 3 + c * 5 + produtoId) % 9;

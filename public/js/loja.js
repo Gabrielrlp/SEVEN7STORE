@@ -120,7 +120,7 @@ if (compra) {
       const falta = !v?.tem;
       estoque.classList.toggle('falta', falta);
       estoque.textContent = falta ? 'Essa combinação está esgotada.' : v.n === undefined ? '' : v.n === 1 ? '1 unidade disponível' : `${v.n} unidades disponíveis`;
-      $$('button[name=acao]', compra).forEach(b => { b.disabled = falta; });
+      $$('button[name=acao]').filter(b => b.form === compra).forEach(b => { b.disabled = falta; });
       if (v?.n) { quantidade.dataset.max = Math.min(v.n, 20); if (Number(quantidade.value) > v.n) quantidade.value = v.n; }
     }
     if (compra.dataset.zap) {
@@ -128,7 +128,12 @@ if (compra) {
       linkZap.href = `${compra.dataset.zap}?text=${encodeURIComponent(`Quero comprar: ${compra.dataset.nome}, ${partes}\n${compra.dataset.url}`)}`;
     }
   };
-  compra.addEventListener('change', () => { resposta.textContent = ''; atualizar(); });
+  compra.addEventListener('change', e => {
+    resposta.textContent = '';
+    atualizar();
+    // Mostra a primeira foto da cor escolhida, se a loja marcou as fotos por cor.
+    if (e.target.name === 'cor_id') irPara(links.findIndex(a => a.dataset.cor === e.target.value));
+  });
   compra.addEventListener('submit', async e => {
     if (e.submitter?.value === 'comprar') return;
     e.preventDefault();
@@ -158,8 +163,9 @@ if (compra) {
   // Galeria e ampliação
   const fotos = $('[data-fotos]'), minis = $$('[data-mini]'), links = $$('[data-zoom]'), dialogo = $('[data-dialogo]');
   let foto = 0;
+  const irPara = n => { if (n >= 0) { marcar(n); fotos.scrollTo({ left: n * fotos.clientWidth, behavior: calmo ? 'auto' : 'smooth' }); } };
   const marcar = n => { foto = n; minis.forEach((m, i) => i === n ? m.setAttribute('aria-current', 'true') : m.removeAttribute('aria-current')); };
-  minis.forEach((m, i) => m.addEventListener('click', () => { marcar(i); fotos.scrollTo({ left: i * fotos.clientWidth, behavior: calmo ? 'auto' : 'smooth' }); }));
+  minis.forEach((m, i) => m.addEventListener('click', () => irPara(i)));
   let parada;
   fotos.addEventListener('scroll', () => { clearTimeout(parada); parada = setTimeout(() => marcar(Math.round(fotos.scrollLeft / fotos.clientWidth)), 90); });
   if (dialogo) {
@@ -175,6 +181,14 @@ if (compra) {
     dialogo.addEventListener('close', () => { fotos.scrollTo({ left: foto * fotos.clientWidth }); marcar(foto); });
   }
 }
+
+// Celular: quando o botão Comprar sai da tela, uma barra com preço e botão aparece embaixo.
+const barra = $('[data-barra-compra]');
+if (barra) new IntersectionObserver(([e]) => {
+  // A margem enorme embaixo faz contar só o que já passou para cima.
+  barra.hidden = e.isIntersecting;
+  document.body.classList.toggle('com-barra', !e.isIntersecting);
+}, { rootMargin: `-${$('.topo').offsetHeight}px 0px 99999px` }).observe($('.linha-compra'));
 $$('[data-trilho]').forEach(s => s.addEventListener('click', e => {
   const b = e.target.closest('[data-rolar]');
   if (b) $('.trilho', s).scrollBy({ left: Number(b.dataset.rolar) * $('.trilho', s).clientWidth * 0.8, behavior: calmo ? 'auto' : 'smooth' });

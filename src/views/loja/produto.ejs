@@ -10,7 +10,7 @@
     <% } %>
     <div class="fotos" data-fotos tabindex="0" aria-label="Fotos ampliáveis">
       <% imagens.forEach((i, n) => { %>
-      <a href="<%= urlImagem(i.arquivo, 1600) %>" data-zoom="<%= n %>"><img src="<%= urlImagem(i.arquivo, 1000) %>" srcset="<%= srcset(i.arquivo, 'produto') %>" sizes="(max-width: 760px) 92vw, 560px" alt="<%= i.alt || `${p.nome}, foto ${n + 1}` %>" width="1000" height="1250" <% if (n) { %>loading="lazy"<% } else { %>fetchpriority="high"<% } %>></a>
+      <a href="<%= urlImagem(i.arquivo, 1600) %>" data-zoom="<%= n %>"<% if (i.cor_id) { %> data-cor="<%= i.cor_id %>"<% } %>><img src="<%= urlImagem(i.arquivo, 1000) %>" srcset="<%= srcset(i.arquivo, 'produto') %>" sizes="(max-width: 760px) 92vw, 560px" alt="<%= i.alt || `${p.nome}, foto ${n + 1}` %>" width="1000" height="1250" <% if (n) { %>loading="lazy"<% } else { %>fetchpriority="high"<% } %>></a>
       <% }) %>
       <% if (!imagens.length) { %><%- include('../parciais/sem-foto') %><% } %>
     </div>
@@ -21,7 +21,12 @@
     <h1><%= p.nome %></h1>
     <% if (p.preco_final < p.preco) { %><b class="selo selo-linha"><%= Math.round((1 - p.preco_final / p.preco) * 100) %>% OFF</b><% } %>
     <%- include('../parciais/precos') %>
-    <form action="/carrinho" method="post" data-compra data-variacoes="<%= JSON.stringify(variacoes) %>" data-nome="<%= p.nome %>" data-url="<%= urlSite %>/produto/<%= p.slug %>" data-zap="<%= cfg.whatsapp ? zap() : '' %>">
+    <% if (cfg.parcelas > 1) { %>
+    <details class="parcelas"><summary><%- icone('credit-card') %>Ver formas de pagamento</summary>
+      <table><tbody><% if (cfg.pix_percentual > 0) { %><tr class="gratis"><th scope="row">Pix</th><td><%= brl(precoPix(p.preco_final, cfg.pix_percentual)) %></td></tr><% } %>
+      <% for (let n = 1; n <= cfg.parcelas; n++) { %><tr><th scope="row"><%= n %>x sem juros</th><td><%= brl(parcela(p.preco_final, n)) %></td></tr><% } %></tbody></table></details>
+    <% } %>
+    <form id="compra" action="/carrinho" method="post" data-compra data-variacoes="<%= JSON.stringify(variacoes) %>" data-nome="<%= p.nome %>" data-url="<%= urlSite %>/produto/<%= p.slug %>" data-zap="<%= cfg.whatsapp ? zap() : '' %>">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="produto_id" value="<%= p.id %>">
       <% if (cores.length === 1) { %><input type="hidden" name="cor_id" value="<%= cores[0].id %>"><p class="cor-unica">Cor: <b><%= cores[0].nome %></b></p>
@@ -48,6 +53,7 @@
       </form>
       <div data-opcoes-frete aria-live="polite"></div>
     </section>
+    <% if (pagamentoOnline) { %><section class="caixa caixa-linha"><%- icone('lock') %><p><b>Pagamento protegido.</b> Você paga pelo Mercado Pago e a loja não vê os dados do seu cartão.</p></section><% } %>
     <section class="caixa"><h2><%- icone('rotate-left') %>Trocas e devoluções</h2>
       <p>Compras pela internet podem ser devolvidas em até 7 dias depois do recebimento (art. 49 do Código de Defesa do Consumidor).<% if (cfg.prazo_troca_dias) { %> Trocas em até <%= cfg.prazo_troca_dias %> dias.<% } %> <a href="/politicas/trocas-e-devolucoes">Ver a política completa</a></p>
     </section>
@@ -70,4 +76,5 @@
 <% if (imagens.length) { %>
 <dialog class="zoom" data-dialogo aria-label="Foto ampliada"><button class="seta zoom-fechar" data-fechar aria-label="Fechar"><%- icone('xmark') %></button><img alt=""><% if (imagens.length > 1) { %><button class="seta seta-ant" data-zoom-mover="-1" aria-label="Foto anterior"><%- icone('chevron-left') %></button><button class="seta seta-prox" data-zoom-mover="1" aria-label="Próxima foto"><%- icone('chevron-right') %></button><% } %></dialog>
 <% } %>
+<% if (!esgotado) { %><div class="barra-compra" data-barra-compra hidden><p><b><%= brl(p.preco_final) %></b><% if (cfg.pix_percentual > 0) { %><small><%= brl(precoPix(p.preco_final, cfg.pix_percentual)) %> com Pix</small><% } %></p><button class="btn" form="compra" name="acao" value="comprar"><%- icone('bag-shopping') %>Comprar</button></div><% } %>
 <%- include('../parciais/rodape') %>

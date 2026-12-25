@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { em, paginar, q, um } from '../config/db.js';
+import { fotoDaCor } from './Produto.js';
 import { tokenAleatorio } from '../utils/cripto.js';
 
 /** Para onde cada status pode ir. O painel e o serviço de pedidos só aceitam estas mudanças. */
@@ -38,8 +39,8 @@ export const travarPorId = id => um('SELECT * FROM pedidos WHERE id = ? FOR UPDA
 export const porCodigo = codigo => um('SELECT * FROM pedidos WHERE codigo = ?', [codigo]);
 export const porChaveEnvio = chave => um('SELECT * FROM pedidos WHERE chave_envio = ?', [chave]);
 export const itens = pedidoId => q(`SELECT i.*, p.slug, p.ativo AS produto_ativo, p.excluido_em,
-    (SELECT arquivo FROM produto_imagens WHERE produto_id = i.produto_id ORDER BY ordem, id LIMIT 1) AS imagem
-  FROM pedido_itens i JOIN produtos p ON p.id = i.produto_id WHERE i.pedido_id = ? ORDER BY i.id`, [pedidoId]);
+    COALESCE(${fotoDaCor('i.produto_id', 'pv.cor_id')}, (SELECT arquivo FROM produto_imagens WHERE produto_id = i.produto_id ORDER BY ordem, id LIMIT 1)) AS imagem
+  FROM pedido_itens i JOIN produtos p ON p.id = i.produto_id JOIN produto_variacoes pv ON pv.id = i.variacao_id WHERE i.pedido_id = ? ORDER BY i.id`, [pedidoId]);
 export const historico = pedidoId => q('SELECT * FROM pedido_historico WHERE pedido_id = ? ORDER BY id', [pedidoId]);
 export const registrar = (pedidoId, status, autor, nota = null) =>
   q('INSERT INTO pedido_historico (pedido_id, status, autor, nota) VALUES (?, ?, ?, ?)', [pedidoId, status, autor, nota]);

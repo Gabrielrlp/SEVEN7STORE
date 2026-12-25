@@ -124,6 +124,134 @@ test('pagamento atrasado sem estoque marca alerta e não deixa saldo negativo', 
   assert.equal(await saldo(produto.variacaoId), 3);
 });
 
+test('a rotina de vencimento não cancela um pedido que acabou de ser pago', async () => {
+  const { pedido } = await comprar(new Navegador(), produto, { quantidade: 2 });
+  await pagamentos.simular(pedido, true);
+  await assert.rejects(pedidos.mudarStatus(pedido.id, 'cancelado', { autor: 'Sistema', somenteDe: 'aguardando_pagamento' }), /não pode passar/);
+  assert.equal((await um('SELECT status FROM pedidos')).status, 'pago');
+  assert.equal(await saldo(produto.variacaoId), 8);
+});
+
+test('cliente cancela só antes de pagar, e só o próprio pedido', async () => {
+  const n = new Navegador(), { codigo } = await comprar(n, produto, { quantidade: 2 });
+  const outro = new Navegador();
+  assert.equal((await outro.enviar(`/pedido/${codigo}/cancelar`)).status, 404);
+  await q("UPDATE pagamentos SET status = 'in_process'");
+  assert.equal((await n.enviar(`/pedido/${codigo}/cancelar`)).status, 409, 'pagamento em análise');
+  await q("UPDATE pagamentos SET status = 'pending'");
+  await n.enviar(`/pedido/${codigo}/cancelar`);
+  assert.equal((await um('SELECT status FROM pedidos')).status, 'cancelado');
+  assert.equal(await saldo(produto.variacaoId), 10);
+
+  const pago = await comprar(n, produto);
+  await n.enviar(`/pedido/${pago.codigo}/simular`, { resultado: 'aprovar' });
+  assert.equal((await n.enviar(`/pedido/${pago.codigo}/cancelar`)).status, 409);
+  assert.equal((await um('SELECT status FROM pedidos WHERE id = ?', [pago.pedido.id])).status, 'pago');
+});
+
+test('cancelar um pedido pago avisa que falta reembolsar, até o dinheiro voltar', async () => {
+  const { pedido } = await comprar(new Navegador(), produto, { forma: 'credito' });
+  const alerta = async () => (await um('SELECT alerta FROM pedidos WHERE id = ?', [pedido.id])).alerta;
+  await pagamentos.simular(pedido, true);
+  await pedidos.mudarStatus(pedido.id, 'cancelado', { autor: 'Teste' });
+  assert.match(await alerta(), /Faça o reembolso/);
+  await pagamentos.reembolsar(pedido.id, 2000, 'a');
+  assert.match(await alerta(), /Faça o reembolso/);
+  await pagamentos.reembolsar(pedido.id, pedido.total - 2000, 'b');
+  assert.equal(await alerta(), null);
+});
+
+test('troca não tira a peça dos vendidos, devolução tira; repor não soma em dobro', async () => {
+  const { pedido } = await comprar(new Navegador(), produto, { quantidade: 3, forma: 'credito' });
+  await pagamentos.simular(pedido, true);
+  await pedidos.mudarStatus(pedido.id, 'entregue', { autor: 'Teste' });
+  const { id: itemId } = await um('SELECT id FROM pedido_itens'), funcionario = { id: null, nome: 'Teste' };
+  const vendidos = async () => (await um('SELECT vendidos FROM produtos WHERE id = ?', [produto.id])).vendidos;
+  const abrir = async tipo => {
+    const d = await pedidos.solicitarDevolucao(pedido.id, { tipo, motivo: 'x', itens: [{ itemId, quantidade: 1 }] });
+    await pedidos.resolverDevolucao(d, { acao: 'aprovar', funcionario });
+    return { d, linha: await um('SELECT id FROM devolucao_itens WHERE devolucao_id = ?', [d]) };
+  };
+  const troca = await abrir('troca');
+  await pedidos.resolverDevolucao(troca.d, { acao: 'concluir', reporEstoque: true, trocas: { [troca.linha.id]: produto.variacaoId }, reembolso: 0, funcionario });
+  assert.deepEqual([await vendidos(), await saldo(produto.variacaoId)], [3, 7]);
+  const devolucao = await abrir('devolucao'), pendente = await abrir('devolucao');
+  await pedidos.resolverDevolucao(devolucao.d, { acao: 'concluir', reporEstoque: true, reembolso: 0, funcionario });
+  assert.deepEqual([await vendidos(), await saldo(produto.variacaoId)], [2, 8]);
+  await pedidos.mudarStatus(pedido.id, 'devolvido', { autor: 'Teste', repor: true });
+  assert.equal(await saldo(produto.variacaoId), 9);
+  await pedidos.resolverDevolucao(pendente.d, { acao: 'concluir', reporEstoque: true, reembolso: 0, funcionario });
+  assert.equal(await saldo(produto.variacaoId), 9, 'a peça já tinha voltado');
+});
+
+test('reembolsos somados nunca passam do total, também na venda da equipe', async () => {
+  const funcionario = { id: null, nome: 'Teste' };
+  const p = await pedidos.criarManual({ linhas: [{ variacao_id: produto.variacaoId, quantidade: 2 }], comprador: { nome: 'Balcão' }, origem: 'loja', forma: 'dinheiro', status: 'entregue', desconto: 0, frete: 0, funcionario });
+  const { id: itemId } = await um('SELECT id FROM pedido_itens');
+  const concluir = async reembolso => {
+    const d = await pedidos.solicitarDevolucao(p.id, { tipo: 'devolucao', motivo: 'x', itens: [{ itemId, quantidade: 1 }] });
+    await pedidos.resolverDevolucao(d, { acao: 'aprovar', funcionario });
+    return pedidos.resolverDevolucao(d, { acao: 'concluir', reporEstoque: true, reembolso, funcionario });
+  };
+  assert.equal((await concluir(15000)).porFora, true);
+  await assert.rejects(concluir(6000), /maior do que o total/);
+});
+
+test('vitrine: página inicial, foto da cor escolhida e página de lista que não existe', async () => {
+  await q('INSERT INTO produto_imagens (produto_id, arquivo, ordem, cor_id) VALUES (?, ?, 1, NULL), (?, ?, 2, ?)', [produto.id, 'a'.repeat(24), produto.id, 'b'.repeat(24), produto.cor_id]);
+  await q("UPDATE produtos SET lancamento = 1, nome = 'Peça </script><b>' WHERE id = ?", [produto.id]);
+  const n = new Navegador(), inicio = (await n.abrir('/')).text;
+  assert.ok(inicio.includes('href="/categoria/camisas"') && inicio.includes('Lançamentos') && inicio.includes('% de desconto no Pix'));
+  const pagina = (await n.abrir(`/produto/${produto.slug}`)).text;
+  const dados = JSON.parse(pagina.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.deepEqual([dados.name, dados.offers.price, dados.offers.availability], ['Peça </script><b>', '100.00', 'https://schema.org/InStock']);
+  await n.enviar('/carrinho', { produto_id: produto.id, tamanho_id: produto.tamanho_id, cor_id: produto.cor_id, quantidade: 1 });
+  const carrinho = (await n.abrir('/carrinho')).text;
+  assert.ok(carrinho.includes('b'.repeat(24)) && !carrinho.includes('a'.repeat(24)));
+  assert.match((await n.abrir('/produtos?pagina=99&ordem=menor')).headers.location, /^\?pagina=\d&ordem=menor$/);
+});
+
+test('carrinho já está gravado quando o navegador recebe o redirecionamento', async () => {
+  const servidor = app.listen(0), base = `http://127.0.0.1:${servidor.address().port}`;
+  try {
+    const pagina = await fetch(`${base}/contato`), cookie = pagina.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+    const _csrf = (await pagina.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+    const adicionar = () => fetch(`${base}/carrinho`, {
+      method: 'POST', redirect: 'manual', headers: { cookie, origin: 'http://localhost:3000' },
+      body: new URLSearchParams({ _csrf, produto_id: produto.id, tamanho_id: produto.tamanho_id, cor_id: produto.cor_id, quantidade: 1 })
+    });
+    for (let i = 0; i < 8; i++) {
+      // fetch() termina quando chegam os cabeçalhos, que é quando o navegador segue o redirecionamento.
+      const r = await adicionar(), sessao = r.headers.getSetCookie().find(c => c.startsWith('seven=')).split(';')[0];
+      assert.ok((await (await fetch(`${base}/carrinho`, { headers: { cookie: `${cookie}; ${sessao}` } })).text()).includes(produto.nome));
+    }
+  } finally { servidor.closeAllConnections(); servidor.close(); }
+});
+
+test('frete demorado não apaga o que foi para o carrinho enquanto calculava', async () => {
+  const n = new Navegador();
+  await n.enviar('/carrinho/frete', { cep: '01001000' });
+  await Configuracao.salvar({ melhor_envio_ativo: true, cep_origem: '30130000' });
+  let chegou, liberar;
+  const comecou = new Promise(ok => { chegou = ok; }), espera = new Promise(ok => { liberar = ok; });
+  const consulta = mock.method(globalThis, 'fetch', async () => { chegou(); await espera; return Response.json([]); });
+  const antes = env.melhorEnvio.token;
+  env.melhorEnvio.token = 'teste';
+  try {
+    const calculo = n.enviar('/frete', { produto_id: produto.id, cep: '30130000', quantidade: 1 });
+    await comecou;
+    await n.enviar('/carrinho', { produto_id: produto.id, tamanho_id: produto.tamanho_id, cor_id: produto.cor_id, quantidade: 1 });
+    liberar();
+    await calculo;
+  } finally {
+    consulta.mock.restore();
+    env.melhorEnvio.token = antes;
+    await Configuracao.salvar({ melhor_envio_ativo: false });
+  }
+  const { text } = await n.abrir('/carrinho');
+  assert.ok(text.includes(`/produto/${produto.slug}`) && text.includes('30130-000'));
+});
+
 test('webhook: só com assinatura válida, e o valor é conferido no provedor', async () => {
   const { pedido } = await comprar(new Navegador(), produto);
   Object.assign(env.mercadoPago, { token: 'TESTE', segredoWebhook: 'segredo' });

@@ -50,6 +50,23 @@ export const sessaoLoja = criar({ area: 'loja', nome: env.producao ? '__Host-sev
 // O painel cai após 30 minutos parado e, em qualquer caso, após 12 horas (ver middlewares/admin.js).
 export const sessaoAdmin = criar({ area: 'admin', nome: env.producao ? '__Secure-seven-painel' : 'seven-painel', caminho: '/admin', duracaoMs: 30 * 60_000, sameSite: 'strict' });
 
+/**
+ * O express-session manda o cabeçalho do redirecionamento antes de terminar de gravar. O navegador segue na hora,
+ * e a página seguinte podia ler a sessão antiga: carrinho vazio logo depois de "Comprar". Aqui, grava primeiro.
+ */
+export function gravarAntesDeRedirecionar(req, res, next) {
+  const redirecionar = res.redirect.bind(res);
+  res.redirect = (...destino) => {
+    const temDados = req.session && Object.keys(req.session).some(k => k !== 'cookie');
+    if (!temDados) return redirecionar(...destino);
+    req.session.save(erro => erro ? next(erro) : redirecionar(...destino));
+  };
+  next();
+}
+
+/** Relê a sessão. Usar depois de algo demorado e antes de gravar, para não desfazer o que outra aba salvou no meio. */
+export const relerSessao = req => new Promise(ok => req.session.reload(() => ok()));
+
 /** Troca o identificador ao entrar (impede fixação de sessão), mantendo só o que for passado. */
 export const renovarSessao = (req, dados) => new Promise((ok, falha) => req.session.regenerate(erro => {
   if (erro) return falha(erro);

@@ -24,7 +24,7 @@ const SECOES = {
   loja: z.object({
     whatsapp: z.preprocess(v => digitos(v).replace(/^55(?=\d{10,11}$)/, ''), z.string().regex(/^([1-9]\d{9,10})?$/, 'Informe o número com DDD.')),
     email: z.preprocess(v => linhaUnica(v).toLowerCase(), z.union([z.literal(''), z.email()], 'Informe um e-mail válido.')),
-    endereco: vazio(textoOpcional(250)), horario: vazio(textoOpcional(200)), razao_social: vazio(textoOpcional(150)),
+    aviso_topo: vazio(textoOpcional(80)), endereco: vazio(textoOpcional(250)), horario: vazio(textoOpcional(200)), razao_social: vazio(textoOpcional(150)),
     cnpj: z.preprocess(linhaUnica, z.string().max(20).refine(v => !v || cnpjValido(v), 'Esse CNPJ não é válido. Confira os números.')),
     instagram: httpsOpcional, tiktok: httpsOpcional, mapa_url: httpsOpcional
   }),

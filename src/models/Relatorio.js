@@ -1,5 +1,6 @@
 // Números do painel. Período em dias do calendário de Brasília; o banco guarda UTC.
 import { q, um } from '../config/db.js';
+import { VENDIDAS } from './Produto.js';
 
 const VENDIDO = "p.status IN ('pago','em_separacao','enviado','entregue')";
 const LOCAL = "CONVERT_TZ(COALESCE(p.pago_em, p.criado_em), '+00:00', '-03:00')";
@@ -14,8 +15,9 @@ const AGRUPAR = {
 
 export const resumo = async ({ de, ate }) => {
   const r = await um(`SELECT COUNT(*) AS pedidos, COALESCE(SUM(p.total), 0) AS faturamento, COALESCE(ROUND(AVG(p.total)), 0) AS ticket,
-      COALESCE(SUM((SELECT SUM(quantidade) FROM pedido_itens WHERE pedido_id = p.id)), 0) AS pecas,
-      COALESCE(SUM((SELECT SUM(reembolsado) FROM pagamentos WHERE pedido_id = p.id)), 0) AS reembolsado
+      COALESCE(SUM((SELECT SUM(${VENDIDAS}) FROM pedido_itens i WHERE i.pedido_id = p.id)), 0) AS pecas,
+      COALESCE(SUM(GREATEST(COALESCE((SELECT SUM(reembolsado) FROM pagamentos WHERE pedido_id = p.id), 0),
+        COALESCE((SELECT SUM(reembolso) FROM devolucoes WHERE pedido_id = p.id), 0))), 0) AS reembolsado
     FROM pedidos p WHERE ${VENDIDO} AND ${NO_PERIODO}`, [de, ate]);
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)]));
 };
@@ -38,8 +40,8 @@ export async function serie({ de, ate, agrupar = 'dia' }) {
 
 export const porStatus = ({ de, ate }) => q(`SELECT p.status, COUNT(*) AS pedidos, SUM(p.total) AS total FROM pedidos p WHERE ${CRIADO_NO_PERIODO} GROUP BY p.status
   ORDER BY FIELD(p.status, 'aguardando_pagamento','pago','em_separacao','enviado','entregue','cancelado','devolvido')`, [de, ate]);
-export const maisVendidos = ({ de, ate }, limite = 10) => q(`SELECT i.produto_id, MAX(i.nome) AS nome, SUM(i.quantidade) AS pecas, SUM(i.quantidade * i.preco_unitario) AS total
-  FROM pedido_itens i JOIN pedidos p ON p.id = i.pedido_id WHERE ${VENDIDO} AND ${NO_PERIODO} GROUP BY i.produto_id ORDER BY pecas DESC, total DESC LIMIT ?`, [de, ate, String(limite)]);
+export const maisVendidos = ({ de, ate }, limite = 10) => q(`SELECT i.produto_id, MAX(i.nome) AS nome, SUM(${VENDIDAS}) AS pecas, SUM(${VENDIDAS} * i.preco_unitario) AS total
+  FROM pedido_itens i JOIN pedidos p ON p.id = i.pedido_id WHERE ${VENDIDO} AND ${NO_PERIODO} GROUP BY i.produto_id HAVING pecas > 0 ORDER BY pecas DESC, total DESC LIMIT ?`, [de, ate, String(limite)]);
 export const cuponsUsados = ({ de, ate }) => q(`SELECT p.cupom_codigo AS codigo, COUNT(*) AS pedidos, SUM(p.desconto_cupom) AS desconto, SUM(p.total) AS total
   FROM pedidos p WHERE p.cupom_codigo IS NOT NULL AND ${VENDIDO} AND ${NO_PERIODO} GROUP BY 1 ORDER BY pedidos DESC`, [de, ate]);
 export const porFuncionario = ({ de, ate }) => q(`SELECT f.nome, COUNT(*) AS pedidos, SUM(p.total) AS total FROM pedidos p JOIN funcionarios f ON f.id = p.funcionario_id

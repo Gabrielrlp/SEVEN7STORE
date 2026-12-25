@@ -1,4 +1,5 @@
 <%- include('../parciais/topo') %>
+<%- include('../parciais/passos', { passo: 1 }) %>
 <h1>Finalizar compra</h1>
 <%- include('../parciais/mensagem') %>
 <% if (!logado) { %><p class="suave">Já tem conta? <a href="/conta/entrar?voltar=/checkout">Entre</a> para usar seus endereços. Se preferir, compre sem cadastro.</p><% } %>

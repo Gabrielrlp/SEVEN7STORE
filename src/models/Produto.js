@@ -45,11 +45,19 @@ function condicoes(f, sem) {
   return { onde: onde.join(' AND '), valores };
 }
 
-async function comTamanhos(produtos) {
+/** Junta o que o card mostra além do preço: tamanhos e cores disponíveis e a segunda foto. */
+async function paraCards(produtos) {
   if (!produtos.length) return produtos;
-  const linhas = await q(`SELECT DISTINCT pv.produto_id, t.nome, t.ordem FROM produto_variacoes pv JOIN tamanhos t ON t.id = pv.tamanho_id
-    WHERE pv.ativo = 1 AND pv.estoque > 0 AND pv.produto_id IN (${em(produtos)}) ORDER BY t.ordem`, produtos.map(p => p.id));
-  return produtos.map(p => ({ ...p, tamanhos: linhas.filter(l => l.produto_id === p.id).map(l => l.nome) }));
+  const ids = produtos.map(p => p.id);
+  const disponiveis = (tabela, coluna, campos) => q(`SELECT DISTINCT pv.produto_id, x.ordem, ${campos} FROM produto_variacoes pv JOIN ${tabela} x ON x.id = pv.${coluna}
+    WHERE pv.ativo = 1 AND pv.estoque > 0 AND pv.produto_id IN (${em(ids)}) ORDER BY x.ordem, x.nome`, ids);
+  const [tamanhos, cores, fotos] = await Promise.all([
+    disponiveis('tamanhos', 'tamanho_id', 'x.nome'), disponiveis('cores', 'cor_id', 'x.nome, x.hex'),
+    q(`SELECT produto_id, arquivo FROM (SELECT produto_id, arquivo, ROW_NUMBER() OVER (PARTITION BY produto_id ORDER BY ordem, id) AS n
+      FROM produto_imagens WHERE produto_id IN (${em(ids)})) f WHERE n = 2`, ids)
+  ]);
+  const de = (linhas, p) => linhas.filter(l => l.produto_id === p.id);
+  return produtos.map(p => ({ ...p, tamanhos: de(tamanhos, p).map(l => l.nome), cores: de(cores, p), imagem2: de(fotos, p)[0]?.arquivo }));
 }
 
 export async function listar(filtros, { ordem = 'vendidos', pagina = 1, porPagina = POR_PAGINA } = {}) {
@@ -59,7 +67,7 @@ export async function listar(filtros, { ordem = 'vendidos', pagina = 1, porPagin
       [...valores, ...paginar(pagina, porPagina)]),
     um(`SELECT COUNT(*) AS n FROM vw_catalogo v WHERE ${onde}`, valores)
   ]);
-  return { produtos: await comTamanhos(linhas), total: contagem.n, paginas: Math.max(Math.ceil(contagem.n / porPagina), 1) };
+  return { produtos: await paraCards(linhas), total: contagem.n, paginas: Math.max(Math.ceil(contagem.n / porPagina), 1) };
 }
 
 /** Opções do filtro lateral com a contagem de produtos de cada uma. */
@@ -93,7 +101,19 @@ export async function vitrine(colecao, limite = 8) {
 }
 
 export async function destaques(limite = 8) {
-  return comTamanhos(await q(`SELECT ${CARD} FROM vw_catalogo v WHERE v.destaque = 1 ORDER BY v.estoque_total = 0, v.atualizado_em DESC LIMIT ?`, [String(limite)]));
+  return paraCards(await q(`SELECT ${CARD} FROM vw_catalogo v WHERE v.destaque = 1 ORDER BY v.estoque_total = 0, v.atualizado_em DESC LIMIT ?`, [String(limite)]));
+}
+
+/** Categorias com produto à venda, cada uma com a foto da peça que mais sai. */
+export const categoriasComFoto = () => q(`SELECT c.nome, c.slug, (SELECT v.imagem FROM vw_catalogo v
+    WHERE v.categoria_id = c.id AND v.imagem IS NOT NULL ORDER BY v.estoque_total = 0, v.vendidos DESC, v.id DESC LIMIT 1) AS imagem
+  FROM categorias c WHERE c.pai_id IS NULL AND c.ativo = 1 AND EXISTS (SELECT 1 FROM vw_catalogo v WHERE v.categoria_id = c.id) ORDER BY c.ordem, c.nome`);
+
+/** Subcategorias (ou marcas, em Tênis) que têm produto, para navegar dentro da categoria. */
+export async function atalhosDaCategoria({ id, slug, usa_marcas }) {
+  const campo = usa_marcas ? 'marca' : 'subcategoria';
+  const linhas = await q(`SELECT v.${campo} AS nome, v.${campo}_slug AS slug FROM vw_catalogo v WHERE v.categoria_id = ? AND v.${campo}_id IS NOT NULL GROUP BY 1, 2 ORDER BY 1`, [id]);
+  return linhas.map(l => ({ nome: l.nome, url: usa_marcas ? `/categoria/${slug}?marca=${l.slug}` : `/categoria/${slug}/${l.slug}` }));
 }
 
 export const porSlug = slug => um('SELECT * FROM vw_catalogo WHERE slug = ?', [slug]);
@@ -104,27 +124,37 @@ export const variacoes = (produtoId, soAtivas = true) => q(`SELECT pv.*, t.nome 
   WHERE pv.produto_id = ? ${soAtivas ? 'AND pv.ativo = 1' : ''} ORDER BY t.ordem, t.nome, c.ordem, c.nome`, [produtoId]);
 
 export async function similares(produto, limite = 8) {
-  return comTamanhos(await q(`SELECT ${CARD} FROM vw_catalogo v WHERE v.id <> ?
+  return paraCards(await q(`SELECT ${CARD} FROM vw_catalogo v WHERE v.id <> ?
     ORDER BY v.estoque_total = 0, v.categoria_id = ? DESC, (v.subcategoria_id <=> ?) DESC, v.vendidos DESC, v.id DESC LIMIT ?`,
     [produto.id, produto.categoria_id, produto.subcategoria_id, String(limite)]));
 }
+
+/** SQL da primeira foto marcada com a cor; NULL quando a loja não separou as fotos por cor. */
+export const fotoDaCor = (produto, cor) => `(SELECT arquivo FROM produto_imagens WHERE produto_id = ${produto} AND cor_id = ${cor} ORDER BY ordem, id LIMIT 1)`;
 
 /** Itens do carrinho com preço, estoque e medidas atuais. Some o que saiu do catálogo. */
 export async function itensPorVariacao(ids) {
   if (!ids.length) return [];
   return q(`SELECT pv.id AS variacao_id, pv.estoque, t.nome AS tamanho, c.nome AS cor,
-      v.id AS produto_id, v.nome, v.slug, v.imagem, v.preco, v.preco_final, v.mostrar_estoque,
+      v.id AS produto_id, v.nome, v.slug, COALESCE(${fotoDaCor('v.id', 'pv.cor_id')}, v.imagem) AS imagem, v.preco, v.preco_final, v.mostrar_estoque,
       v.peso_g, v.altura_cm, v.largura_cm, v.comprimento_cm
     FROM produto_variacoes pv JOIN vw_catalogo v ON v.id = pv.produto_id
     JOIN tamanhos t ON t.id = pv.tamanho_id JOIN cores c ON c.id = pv.cor_id
     WHERE pv.ativo = 1 AND pv.id IN (${em(ids)})`, ids);
 }
 
+/** Peças de um item (i) que continuam vendidas: desconta as devolvidas; troca de tamanho ou cor não desfaz a venda. */
+export const VENDIDAS = `(CAST(i.quantidade AS SIGNED) - (SELECT COALESCE(CAST(SUM(di.quantidade) AS SIGNED), 0) FROM devolucao_itens di
+  JOIN devolucoes d ON d.id = di.devolucao_id WHERE di.pedido_item_id = i.id AND d.tipo = 'devolucao' AND d.status = 'concluida'))`;
+
+/** Verdadeiro quando cada peça do pedido voltou em devolução concluída. Troca e solicitação em aberto não contam. */
+export const devolveuTudo = async pedidoId => !(await q(`SELECT i.id FROM pedido_itens i WHERE i.pedido_id = ? AND ${VENDIDAS} > 0 LIMIT 1`, [pedidoId])).length;
+
 /** Vendidos vem sempre dos pedidos confirmados; não existe campo para digitar. */
 export function recalcularVendidos(produtoIds) {
   const ids = [...new Set(produtoIds)];
   return q(`UPDATE produtos p SET p.atualizado_em = p.atualizado_em, p.vendidos = (
-      SELECT COALESCE(SUM(GREATEST(CAST(i.quantidade AS SIGNED) - CAST(i.em_estoque AS SIGNED), 0)), 0)
+      SELECT COALESCE(SUM(${VENDIDAS}), 0)
       FROM pedido_itens i JOIN pedidos o ON o.id = i.pedido_id
       WHERE i.produto_id = p.id AND o.status IN ('pago','em_separacao','enviado','entregue'))
     WHERE p.id IN (${em(ids)})`, ids);
@@ -184,7 +214,7 @@ export const duplicar = id => transacao(async () => {
   const novo = await criar({ ...original, nome: `${original.nome} (cópia)`.slice(0, 140), ativo: 0 });
   await q(`INSERT INTO produto_variacoes (produto_id, tamanho_id, cor_id, estoque, estoque_minimo)
     SELECT ?, tamanho_id, cor_id, 0, estoque_minimo FROM produto_variacoes WHERE produto_id = ? AND ativo = 1`, [novo, id]);
-  await q('INSERT INTO produto_imagens (produto_id, arquivo, alt, ordem) SELECT ?, arquivo, alt, ordem FROM produto_imagens WHERE produto_id = ?', [novo, id]);
+  await q('INSERT INTO produto_imagens (produto_id, arquivo, alt, ordem, cor_id) SELECT ?, arquivo, alt, ordem, cor_id FROM produto_imagens WHERE produto_id = ?', [novo, id]);
   return novo;
 });
 
@@ -210,6 +240,7 @@ export async function removerImagem(produtoId, imagemId) {
   await q('DELETE FROM produto_imagens WHERE id = ?', [imagemId]);
   return await um('SELECT id FROM produto_imagens WHERE arquivo = ? LIMIT 1', [imagem.arquivo]) ? null : imagem.arquivo;
 }
+export const definirCorImagem = (produtoId, imagemId, corId) => q('UPDATE produto_imagens SET cor_id = ? WHERE id = ? AND produto_id = ?', [corId, imagemId, produtoId]);
 export async function ordenarImagens(produtoId, ids) {
   for (const [i, id] of ids.entries()) await q('UPDATE produto_imagens SET ordem = ? WHERE id = ? AND produto_id = ?', [i + 1, id, produtoId]);
 }

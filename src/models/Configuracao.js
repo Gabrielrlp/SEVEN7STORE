@@ -3,6 +3,7 @@ import { q } from '../config/db.js';
 /** Valores usados enquanto a loja não preenche o painel. Vazio aparece como "a preencher". */
 export const PADRAO = {
   nome: 'Seven Store',
+  aviso_topo: '',
   whatsapp: '', email: '', endereco: '', horario: '', cnpj: '', razao_social: '',
   instagram: '', tiktok: '', mapa_url: '',
   pix_percentual: 3,

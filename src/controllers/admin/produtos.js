@@ -105,6 +105,14 @@ export async function moverImagem(req, res) {
   await Produto.ordenarImagens(p.id, ids);
   res.redirect(`/admin/produtos/${p.id}#fotos`);
 }
+export async function corImagem(req, res) {
+  const p = await daRota(req);
+  const d = validar(z.object({ imagem_id: id, cor_id: idOpcional }), req.body);
+  if (d.cor_id && !(await Produto.variacoes(p.id, false)).some(v => v.cor_id === d.cor_id)) throw new ErroNegocio('Esse produto não tem essa cor.');
+  await Produto.definirCorImagem(p.id, d.imagem_id, d.cor_id);
+  avisarNaProxima(req, 'Cor da foto salva.');
+  res.redirect(`/admin/produtos/${p.id}#fotos`);
+}
 export async function removerImagem(req, res) {
   const p = await daRota(req);
   const arquivo = await Produto.removerImagem(p.id, validar(z.object({ imagem_id: id }), req.body).imagem_id);

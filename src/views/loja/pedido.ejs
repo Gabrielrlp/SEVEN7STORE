@@ -1,4 +1,5 @@
 <%- include('../parciais/topo') %>
+<% if (p.status === 'aguardando_pagamento' && p.origem === 'site') { %><%- include('../parciais/passos', { passo: 2 }) %><% } %>
 <header class="pedido-topo"><h1>Pedido <span class="codigo"><%= p.codigo %></span></h1><p class="status status-<%= p.status %>"><%= STATUS_PEDIDO[p.status] %></p></header>
 <% if (p.status === 'aguardando_pagamento') { %>
 <section class="pagar" data-acompanhar="/pedido/<%= p.codigo %>/status" data-status="<%= p.status %>">
@@ -14,6 +15,7 @@
     <p class="valor-pagar"><%= brl(p.total) %></p><% if (cobranca.dados.url) { %><a class="btn btn-forte" href="<%= cobranca.dados.url %>"><%- icone('lock') %>Pagar no Mercado Pago</a><% } %>
   <% } %>
   <% if (p.reservado_ate) { %><p class="dica">As peças ficam reservadas até <%= dataHora(p.reservado_ate) %>.</p><% } %>
+  <details class="desistir"><summary>Desistir da compra</summary><form action="/pedido/<%= p.codigo %>/cancelar" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><p>As peças voltam para a loja e nada é cobrado.</p><button class="btn btn-perigo">Cancelar pedido</button></form></details>
   <% if (simulado) { %><form class="simulador" action="/pedido/<%= p.codigo %>/simular" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><b>Ambiente de teste.</b> Nenhum pagamento é real.<br><button class="btn" name="resultado" value="aprovar">Simular aprovação</button> <button class="btn" name="resultado" value="recusar">Simular recusa</button></form><% } %>
 </section>
 <% } %>

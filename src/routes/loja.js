@@ -4,7 +4,7 @@ import * as checkout from '../controllers/loja/checkout.js';
 import * as conta from '../controllers/loja/conta.js';
 import * as paginas from '../controllers/loja/paginas.js';
 import * as vitrine from '../controllers/loja/vitrine.js';
-import { sessaoLoja } from '../config/sessao.js';
+import { gravarAntesDeRedirecionar, sessaoLoja } from '../config/sessao.js';
 import { exigirCliente } from '../middlewares/cliente.js';
 import * as limites from '../middlewares/limites.js';
 import { locaisLoja } from '../middlewares/locais.js';
@@ -16,7 +16,7 @@ r.get('/robots.txt', paginas.robots);
 r.get('/sitemap.xml', paginas.sitemap);
 
 // extended: false. Campos repetidos viram lista; objetos aninhados não são aceitos.
-r.use(sessaoLoja, urlencoded({ extended: false, limit: '60kb', parameterLimit: 200 }), json({ limit: '20kb' }), csrf, locaisLoja);
+r.use(sessaoLoja, gravarAntesDeRedirecionar, urlencoded({ extended: false, limit: '60kb', parameterLimit: 200 }), json({ limit: '20kb' }), csrf, locaisLoja);
 
 r.get('/', vitrine.inicio);
 r.get('/produtos', vitrine.colecao('todos', 'Todos os produtos'));
@@ -42,6 +42,7 @@ r.post('/checkout', limites.consulta, checkout.enviar);
 r.get('/pedido/:codigo', limites.consulta, checkout.pedido);
 r.get('/pedido/:codigo/status', checkout.carregarPedido, checkout.status);
 r.post('/pedido/:codigo/pagar', limites.checkout, checkout.carregarPedido, checkout.pagar);
+r.post('/pedido/:codigo/cancelar', limites.checkout, checkout.carregarPedido, checkout.cancelar);
 r.post('/pedido/:codigo/simular', checkout.carregarPedido, checkout.simular);
 r.post('/pedido/:codigo/devolucao', limites.formulario, checkout.carregarPedido, checkout.solicitarDevolucao);
 

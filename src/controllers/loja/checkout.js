@@ -124,6 +124,12 @@ export async function pagar(req, res) {
   res.redirect(`/pedido/${req.pedido.codigo}`);
 }
 
+export async function cancelar(req, res) {
+  await pedidos.cancelarPeloCliente(req.pedido.id);
+  avisarNaProxima(req, 'Pedido cancelado. Nada será cobrado.');
+  res.redirect(`/pedido/${req.pedido.codigo}`);
+}
+
 export async function simular(req, res) {
   await pagamentos.simular(req.pedido, req.body.resultado === 'aprovar');
   res.redirect(`/pedido/${req.pedido.codigo}`);

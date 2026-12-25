@@ -147,6 +147,11 @@ test('produto: cadastro, foto regravada, tamanhos, edição com auditoria, cópi
   const log = await um("SELECT funcionario_nome, antes, depois FROM auditoria WHERE entidade = 'produto' AND acao = 'editou' AND entidade_id = ?", [String(id)]);
   assert.deepEqual([log.funcionario_nome, log.antes.preco, log.depois.preco, log.depois.nome], ['Pessoa Gerente', 119990, 99900, undefined]);
 
+  const imagem = await um('SELECT id FROM produto_imagens WHERE produto_id = ?', [id]), vermelho = await um("SELECT id FROM cores WHERE slug = 'vermelho'");
+  assert.equal((await n.enviar(`${url}/imagens/cor`, { imagem_id: imagem.id, cor_id: vermelho.id })).status, 422, 'cor que o produto não tem');
+  assert.equal((await n.enviar(`${url}/imagens/cor`, { imagem_id: imagem.id, cor_id: cor.id })).status, 302);
+  assert.equal((await um('SELECT cor_id FROM produto_imagens WHERE id = ?', [imagem.id])).cor_id, cor.id);
+
   const copia = (await n.enviar(`${url}/duplicar`)).headers.location.split('/').pop();
   assert.deepEqual(await um('SELECT ativo, (SELECT SUM(estoque) FROM produto_variacoes WHERE produto_id = p.id) AS estoque FROM produtos p WHERE id = ?', [copia]), { ativo: 0, estoque: 0 });
   await n.enviar(`${url}/excluir`);
@@ -234,12 +239,16 @@ test('configurações aparecem no site', async () => {
   const n = nav['Proprietário'];
   await n.abrir('/admin/configuracoes');
   assert.equal((await n.enviar('/admin/configuracoes/loja', { cnpj: '11.222.333/0001-82' })).status, 422);
-  assert.equal((await n.enviar('/admin/configuracoes/loja', { whatsapp: '(31) 98888-7777', email: 'loja@teste.com.br', horario: 'Segunda a sábado', cnpj: '11.222.333/0001-81' })).status, 302);
+  assert.equal((await n.enviar('/admin/configuracoes/loja', { whatsapp: '(31) 98888-7777', email: 'loja@teste.com.br', horario: 'Segunda a sábado', aviso_topo: 'Loja nova <b>', cnpj: '11.222.333/0001-81' })).status, 302);
   assert.equal((await n.enviar('/admin/configuracoes/pagamento', { pix_percentual: 5, parcelas: 3, minutos_reserva: 30 })).status, 302);
   await n.enviar('/admin/configuracoes/politicas', { politica_trocas: '## Prazo\n\nTeste <b>x</b>' });
   const { text } = await new Navegador().abrir('/politicas/trocas-e-devolucoes');
   assert.ok(text.includes('wa.me/5531988887777') && text.includes('&lt;b&gt;x'));
   assert.ok((await new Navegador().abrir('/contato')).text.includes('Segunda a sábado'));
+  await n.enviar('/admin/configuracoes/frete', { frete_gratis_acima: '299,90' });
+  const inicio = (await new Navegador().abrir('/')).text;
+  assert.ok(['Loja nova &lt;b&gt;', '5% de desconto no Pix', 'Até 3x sem juros', 'Frete grátis acima de R$'].every(t => inicio.includes(t)));
+  await n.enviar('/admin/configuracoes/frete', { frete_gratis_acima: '' });
   assert.ok((await new Navegador().abrir(`/produto/${produto.slug}`)).text.includes('95,00'));
 });
 

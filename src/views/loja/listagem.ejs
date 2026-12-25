@@ -1,6 +1,6 @@
-<%- include('../parciais/topo', { semIndexar: locals.semIndexar || marcados > 0 }) %>
-<nav class="trilha" aria-label="Você está em"><a href="/">Início</a><% for (const t of trilha.length ? trilha : [{ nome: titulo }]) { %><span aria-hidden="true">/</span><% if (t.url) { %><a href="<%= t.url %>"><%= t.nome %></a><% } else { %><span aria-current="page"><%= t.nome %></span><% } } %></nav>
-<h1><%= titulo %></h1>
+<%- include('../parciais/topo', { larga: true, semIndexar: locals.semIndexar || marcados > 0 }) %>
+<%- include('../parciais/capa', { trilha: trilha.length ? trilha : [{ nome: titulo }] }) %>
+<div class="largura">
 <div class="catalogo" data-catalogo>
   <details class="lateral" data-filtro open>
     <summary><%- icone('filter') %>Filtrar<% if (marcados) { %> <b><%= marcados %></b><% } %></summary>
@@ -44,5 +44,6 @@
     <div class="vazio"><p>Nenhum produto encontrado<%= marcados ? ' com esses filtros' : '' %>.</p><p><a class="btn btn-forte" href="<%= marcados ? caminho : '/produtos' %><%= marcados && busca ? `?q=${encodeURIComponent(busca)}` : '' %>"><%= marcados ? 'Limpar filtros' : 'Ver todos os produtos' %></a></p></div>
     <% } %>
   </section>
+</div>
 </div>
 <%- include('../parciais/rodape') %>

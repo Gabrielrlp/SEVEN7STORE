@@ -107,3 +107,4 @@ input[type=file]{width:100%;min-width:0;padding:10px;border:1px dashed var(--bor
   .cartoes .so-icone{width:44px;height:44px}
 }
 @media print{.acesso{background:none}.acesso .botoes{display:none}}
+.cor-foto{margin-top:8px}.cor-foto label{display:flex;align-items:center;gap:8px;font-size:13px}.cor-foto select{min-height:38px;padding:5px 8px;font-size:14px}

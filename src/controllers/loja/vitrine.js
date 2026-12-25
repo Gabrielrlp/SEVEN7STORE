@@ -1,15 +1,18 @@
+import { env } from '../../config/env.js';
 import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Catalogo from '../../models/Catalogo.js';
 import * as Conteudo from '../../models/Conteudo.js';
 import * as Produto from '../../models/Produto.js';
+import { comPagina } from '../../middlewares/locais.js';
 import { naoEncontrado } from '../../utils/erros.js';
+import { url as urlImagem } from '../../services/imagens.js';
 import { centavos, linhaUnica } from '../../utils/validacao.js';
 
 export async function inicio(req, res) {
-  const [banners, lancamentos, vendidos, destaques] = await Promise.all([
-    Conteudo.bannersAtivos(), Produto.vitrine('lancamentos'), Produto.vitrine('mais-vendidos'), Produto.destaques()
+  const [banners, categorias, lancamentos, vendidos, destaques, avaliacoes] = await Promise.all([
+    Conteudo.bannersAtivos(), Produto.categoriasComFoto(), Produto.vitrine('lancamentos'), Produto.vitrine('mais-vendidos'), Produto.destaques(), Avaliacao.recentes(3)
   ]);
-  res.render('loja/inicio', { titulo: null, descricao: 'Streetwear e hip hop: camisas, moletons, calças, bermudas, tênis e acessórios da Seven Store.', banners, lancamentos, vendidos, destaques });
+  res.render('loja/inicio', { titulo: null, descricao: 'Streetwear e hip hop: camisas, moletons, calças, bermudas, tênis e acessórios da Seven Store.', banners, categorias, lancamentos, vendidos, destaques, avaliacoes });
 }
 
 const SLUG = /^[a-z0-9.-]{1,201}$/;
@@ -29,6 +32,8 @@ async function listagem(req, res, base, { titulo, descricao, ordemPadrao = 'vend
   const consulta = { ...base, ...filtros };
   const pagina = Math.min(Math.max(parseInt(req.query.pagina, 10) || 1, 1), 500);
   const [resultado, facetas] = await Promise.all([Produto.listar(consulta, { ordem, pagina }), Produto.facetas(consulta)]);
+  // Página que não existe mais (produto saiu do ar, link antigo): vai para a última.
+  if (resultado.total && pagina > resultado.paginas) return res.redirect(comPagina(req.query, resultado.paginas));
   const marcados = ['categoria', 'cor', 'tamanho', 'marca'].reduce((n, k) => n + filtros[k].length, 0) + (filtros.min ? 1 : 0) + (filtros.max ? 1 : 0);
   res.render('loja/listagem', {
     titulo, descricao: descricao || `${titulo} na Seven Store.`, trilha, ...resultado, facetas, filtros, marcados, ordem, pagina,
@@ -43,7 +48,9 @@ export async function categoria(req, res) {
   if (!cat) throw naoEncontrado('Essa categoria não existe.');
   const sub = req.params.sub ? await Catalogo.subcategoriaPorSlug(cat.id, req.params.sub) : null;
   if (req.params.sub && !sub) throw naoEncontrado('Essa categoria não existe.');
+  const base = `/categoria/${cat.slug}`, itens = await Produto.atalhosDaCategoria(cat);
   return listagem(req, res, { categoriaId: cat.id, subcategoriaId: sub?.id }, {
+    atalhos: itens.length ? [{ nome: 'Ver tudo', url: base }, ...itens] : [], atual: sub ? `${base}/${sub.slug}` : cat.usa_marcas && typeof req.query.marca === 'string' ? `${base}?marca=${req.query.marca}` : base,
     titulo: sub ? `${cat.nome}: ${sub.nome}` : cat.nome,
     trilha: sub ? [{ nome: cat.nome, url: `/categoria/${cat.slug}` }, { nome: sub.nome }] : [{ nome: cat.nome }]
   });
@@ -70,6 +77,14 @@ export async function produto(req, res) {
     cores: unicos('cor_id', v => ({ id: v.cor_id, nome: v.cor, hex: v.hex })),
     // A quantidade exata só vai para a página se o admin ligou essa opção.
     variacoes: variacoes.map(v => ({ id: v.id, t: v.tamanho_id, c: v.cor_id, tem: v.estoque > 0, ...(p.mostrar_estoque && { n: v.estoque }) })),
-    cep: req.session.cep || ''
+    cep: req.session.cep || '',
+    dadosEstruturados: {
+      '@context': 'https://schema.org', '@type': 'Product', name: p.nome, description: p.descricao.slice(0, 5000), sku: String(p.id),
+      url: `${env.url}/produto/${p.slug}`, image: imagens.map(i => env.url + urlImagem(i.arquivo, 1000)), ...(p.marca && { brand: { '@type': 'Brand', name: p.marca } }),
+      offers: {
+        '@type': 'Offer', url: `${env.url}/produto/${p.slug}`, priceCurrency: 'BRL', price: (p.preco_final / 100).toFixed(2),
+        availability: `https://schema.org/${Number(p.estoque_total) > 0 ? 'InStock' : 'OutOfStock'}`
+      }
+    }
   });
 }

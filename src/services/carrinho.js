@@ -2,7 +2,7 @@
 import * as Cupom from '../models/Cupom.js';
 import { cotar } from './frete.js';
 import { montarItens } from './pedidos.js';
-import { calcularTotais, descontoCupom, problemaCupom, subtotalDe } from './precos.js';
+import { calcularTotais, descontoCupom, faltaFreteGratis, problemaCupom, subtotalDe } from './precos.js';
 
 export const MAX_POR_ITEM = 20;
 const MAX_ITENS = 40;
@@ -54,5 +54,5 @@ export async function resumir(req, cfg, { cep = req.session.cep, freteId = req.s
   const { opcoes } = cep ? await cotar({ cep, itens, cfg, desconto }) : { opcoes: [] };
   const frete = opcoes.find(o => o.id === freteId) || opcoes[0] || null;
   const totais = f => calcularTotais({ itens, cupom, frete: frete?.valor || 0, forma: f, pixPercentual: cfg.pix_percentual });
-  return { itens, avisos, cupom, cep: cep || '', opcoes, frete, totais: totais(forma), totalPix: totais('pix').total };
+  return { itens, avisos, cupom, cep: cep || '', opcoes, frete, faltaFrete: faltaFreteGratis(subtotal - desconto, cfg.frete_gratis_acima), totais: totais(forma), totalPix: totais('pix').total };
 }

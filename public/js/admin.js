@@ -21,6 +21,7 @@ document.addEventListener('submit', e => {
 });
 addEventListener('pageshow', () => $$('[data-enviando]').forEach(f => delete f.dataset.enviando));
 
+$$('[data-envia-ao-mudar]').forEach(f => f.addEventListener('change', () => f.requestSubmit()));
 $('[data-voltar]')?.addEventListener('click', () => history.back());
 $('[data-imprimir]')?.addEventListener('click', () => print());
 

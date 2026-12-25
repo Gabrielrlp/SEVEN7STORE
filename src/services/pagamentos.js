@@ -79,6 +79,8 @@ export async function reembolsar(pedidoId, valor, chave) {
     }
   }
   await Pagamento.somarReembolso(p.id, valor);
+  const pedido = await Pedido.porId(pedidoId);
+  if (pedido.alerta === Pagamento.FALTA_REEMBOLSO && await Pagamento.devolvidoAoCliente(pedidoId) >= pedido.total) await Pedido.atualizar(pedidoId, { alerta: null });
   return true;
 }
 

@@ -1,6 +1,7 @@
 import { avisarNaProxima } from '../../middlewares/locais.js';
 import * as Cupom from '../../models/Cupom.js';
 import * as Produto from '../../models/Produto.js';
+import { relerSessao } from '../../config/sessao.js';
 import * as Carrinho from '../../services/carrinho.js';
 import { cotar, enderecoDoCep } from '../../services/frete.js';
 import { problemaCupom, subtotalDe } from '../../services/precos.js';
@@ -71,8 +72,9 @@ export async function cotarProduto(req, res) {
   const [v] = await Produto.variacoes(d.produto_id);
   const [item] = v ? await Produto.itensPorVariacao([v.id]) : [];
   if (!item) throw new ErroNegocio('Produto indisponível.');
-  req.session.cep = d.cep;
   const { opcoes, uf } = await cotar({ cep: d.cep, itens: [{ ...item, quantidade: d.quantidade }], cfg: res.locals.cfg });
+  await relerSessao(req);
+  req.session.cep = d.cep;
   res.render('parciais/opcoes-frete', { opcoes, uf });
 }
 

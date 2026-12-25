@@ -73,7 +73,7 @@ test('recuperação de senha: link de uso único, que derruba as sessões', asyn
   const n = await criarCliente('bia@teste.com.br'), outro = new Navegador();
   enviados.length = 0;
   const existe = await outro.enviar('/conta/esqueci', { email: 'bia@teste.com.br' });
-  const m = await esperar(() => enviados[0]);
+  const m = await esperar(() => enviados.find(e => e.assunto === 'Redefinir sua senha'));
   const naoExiste = await outro.enviar('/conta/esqueci', { email: 'ninguem@teste.com.br' });
   const semToken = t => t.replace(/value="[\w-]{43}"/g, '');
   assert.equal(semToken(existe.text), semToken(naoExiste.text), 'a resposta não revela quem tem conta');
@@ -92,6 +92,33 @@ test('um cliente não alcança dados de outro', async () => {
   assert.equal((await b.abrir(`/conta/enderecos/${id}`)).status, 404);
   assert.equal((await b.enviar(`/conta/enderecos/${id}/remover`)).status, 404);
   assert.ok(await um('SELECT id FROM enderecos WHERE id = ?', [id]));
+});
+
+test('conta aberta com o e-mail de outra pessoa não mostra nem apaga os dados dela', async () => {
+  const vitima = new Navegador(), alvo = 'vitima@teste.com.br';
+  await vitima.abrir('/');
+  await vitima.enviar('/novidades', { nome: 'Nome Secreto', whatsapp: '31977776666', email: alvo, consentimento: '1' });
+  assert.ok(await um('SELECT id FROM novidades WHERE email = ?', [alvo]));
+  enviados.length = 0;
+  const golpista = await criarCliente(alvo);
+  const dados = async () => JSON.stringify((await golpista.agente.get('/conta/meus-dados.json')).body);
+  assert.ok(!/Nome Secreto|31977776666/.test(await dados()));
+
+  const token = JSON.stringify(await esperar(() => enviados.find(e => e.assunto === 'Confirme o seu e-mail'))).match(/token=([\w-]+)/)[1];
+  assert.match((await vitima.abrir(`/conta/confirmar-email?token=${token}`)).headers.location, /entrar/, 'o link sozinho não confirma');
+  const outra = await criarCliente('outra-conta@teste.com.br');
+  await outra.abrir(`/conta/confirmar-email?token=${token}`);
+  assert.equal((await um('SELECT COUNT(*) AS n FROM clientes WHERE email_confirmado_em IS NOT NULL AND email IN (?, ?)', [alvo, 'outra-conta@teste.com.br'])).n, 0);
+
+  await golpista.abrir('/conta/dados');
+  await golpista.enviar('/conta/excluir', { senha_atual: SENHA });
+  assert.ok(await um('SELECT id FROM novidades WHERE email = ?', [alvo]), 'a inscrição da vítima continua');
+
+  enviados.length = 0;
+  const dono = await criarCliente(alvo);
+  const certo = JSON.stringify(await esperar(() => enviados.find(e => e.assunto === 'Confirme o seu e-mail'))).match(/token=([\w-]+)/)[1];
+  await dono.abrir(`/conta/confirmar-email?token=${certo}`);
+  assert.ok(JSON.stringify((await dono.agente.get('/conta/meus-dados.json')).body).includes('Nome Secreto'));
 });
 
 test('LGPD: baixar e excluir os próprios dados', async () => {

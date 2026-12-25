@@ -1,4 +1,5 @@
 <%- include('../../parciais/topo') %><%- include('abas') %><%- include('../../parciais/mensagem') %>
+<% if (!cliente.email_confirmado_em) { %><form class="aviso confirmar" action="/conta/confirmar-email" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><%- icone('envelope') %><span>Confirme o e-mail <b><%= cliente.email %></b> pelo link que enviamos.</span><button class="btn">Enviar de novo</button></form><% } %>
 <div class="contato-corpo">
 <form class="painel" action="/conta/dados" method="post"><h2>Cadastro</h2><input type="hidden" name="_csrf" value="<%= csrf %>">
 <%- include('../../parciais/campo', { campo: { nome: 'nome', rotulo: 'Nome completo', attrs: { autocomplete: 'name', maxlength: 120 } } }) %>

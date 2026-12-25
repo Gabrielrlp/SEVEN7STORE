@@ -10,6 +10,10 @@ export async function criar({ nome, email, telefone, senhaHash }) {
 export const atualizar = (id, { nome, telefone }) => q('UPDATE clientes SET nome = ?, telefone = ? WHERE id = ?', [nome, telefone, id]);
 export const definirSenha = (id, hash) => q('UPDATE clientes SET senha_hash = ? WHERE id = ?', [hash, id]);
 
+export const confirmarEmail = id => q('UPDATE clientes SET email_confirmado_em = COALESCE(email_confirmado_em, UTC_TIMESTAMP()) WHERE id = ?', [id]);
+/** Conta de quem provou ser dono do e-mail. Só ela recebe o que está ligado apenas ao endereço. */
+export const porEmailConfirmado = email => um('SELECT * FROM clientes WHERE email = ? AND ativo = 1 AND email_confirmado_em IS NOT NULL', [email]);
+
 export const enderecos = clienteId => q('SELECT * FROM enderecos WHERE cliente_id = ? ORDER BY principal DESC, id', [clienteId]);
 export const endereco = (clienteId, id) => um('SELECT * FROM enderecos WHERE id = ? AND cliente_id = ?', [id, clienteId]);
 
@@ -25,31 +29,36 @@ export const removerEndereco = (clienteId, id) => q('DELETE FROM enderecos WHERE
 
 /** Tudo o que a loja guarda sobre a pessoa (LGPD, art. 18). */
 export async function exportar(id) {
-  const cliente = await um('SELECT nome, email, telefone, aceite_politica_em, criado_em FROM clientes WHERE id = ?', [id]);
-  const [enderecosCliente, pedidos, itens, avaliacoes, novidades] = await Promise.all([
+  const cliente = await um('SELECT nome, email, email_confirmado_em, telefone, aceite_politica_em, criado_em FROM clientes WHERE id = ?', [id]);
+  const confirmado = cliente.email_confirmado_em ? cliente.email : null;
+  const [enderecosCliente, pedidos, itens, avaliacoes, novidades, mensagens] = await Promise.all([
     q('SELECT apelido, cep, rua, numero, complemento, bairro, cidade, uf FROM enderecos WHERE cliente_id = ?', [id]),
     q(`SELECT codigo, status, nome, email, telefone, cep, rua, numero, complemento, bairro, cidade, uf, subtotal, desconto_cupom, desconto_pix, frete, total, forma_pagamento, criado_em
       FROM pedidos WHERE cliente_id = ?`, [id]),
     q('SELECT p.codigo, i.nome, i.tamanho, i.cor, i.quantidade, i.preco_unitario FROM pedido_itens i JOIN pedidos p ON p.id = i.pedido_id WHERE p.cliente_id = ?', [id]),
     q('SELECT a.nota, a.texto, a.criado_em, p.nome AS produto FROM avaliacoes a JOIN produtos p ON p.id = a.produto_id WHERE a.cliente_id = ?', [id]),
-    q('SELECT nome, whatsapp, email, consentimento_em, cancelado_em FROM novidades WHERE email = ?', [cliente.email])
+    q('SELECT nome, whatsapp, email, consentimento_em, cancelado_em FROM novidades WHERE email = ?', [confirmado]),
+    q('SELECT assunto, mensagem, telefone, criado_em FROM mensagens WHERE email = ?', [confirmado])
   ]);
-  return { cadastro: cliente, enderecos: enderecosCliente, pedidos: pedidos.map(p => ({ ...p, itens: itens.filter(i => i.codigo === p.codigo) })), avaliacoes, novidades, observacao: 'Valores em centavos.' };
+  return { cadastro: cliente, enderecos: enderecosCliente, pedidos: pedidos.map(p => ({ ...p, itens: itens.filter(i => i.codigo === p.codigo) })), avaliacoes, novidades, mensagens, observacao: 'Valores em centavos.' };
 }
 
 /**
  * Apaga os dados pessoais e mantém os pedidos sem identificação, porque a loja precisa dos valores para obrigações
  * fiscais e contábeis. Pedidos em andamento impedem a exclusão: sem endereço não há como entregar.
+ * O que está ligado só ao e-mail sai quando o dono confirmou o endereço ou quando a equipe atende ao pedido dele.
  */
-export const anonimizar = id => transacao(async () => {
-  const cliente = await um('SELECT email FROM clientes WHERE id = ? AND anonimizado_em IS NULL FOR UPDATE', [id]);
+export const anonimizar = (id, { pelaEquipe = false } = {}) => transacao(async () => {
+  const cliente = await um('SELECT email, email_confirmado_em FROM clientes WHERE id = ? AND anonimizado_em IS NULL FOR UPDATE', [id]);
   if (!cliente) return false;
   const emAndamento = await um("SELECT COUNT(*) AS n FROM pedidos WHERE cliente_id = ? AND status IN ('aguardando_pagamento','pago','em_separacao','enviado')", [id]);
   if (emAndamento.n) return false;
   await q('DELETE FROM enderecos WHERE cliente_id = ?', [id]);
-  await q('DELETE FROM novidades WHERE email = ?', [cliente.email]);
-  await q('DELETE FROM mensagens WHERE email = ?', [cliente.email]);
-  await q("DELETE FROM tokens WHERE tipo = 'senha_cliente' AND usuario_id = ?", [id]);
+  if (pelaEquipe || cliente.email_confirmado_em) {
+    await q('DELETE FROM novidades WHERE email = ?', [cliente.email]);
+    await q('DELETE FROM mensagens WHERE email = ?', [cliente.email]);
+  }
+  await q("DELETE FROM tokens WHERE tipo IN ('senha_cliente', 'confirmar_email') AND usuario_id = ?", [id]);
   await q("DELETE FROM sessoes WHERE area = 'loja' AND usuario_id = ?", [id]);
   await q(`UPDATE pedidos SET nome = 'Cliente removido', email = NULL, telefone = NULL, cep = NULL, rua = NULL, numero = NULL, complemento = NULL, bairro = NULL, observacao = NULL WHERE cliente_id = ?`, [id]);
   await q(`UPDATE clientes SET nome = 'Cliente removido', email = CONCAT('removido-', id, '@invalid'), telefone = NULL, senha_hash = NULL, ativo = 0, anonimizado_em = UTC_TIMESTAMP() WHERE id = ?`, [id]);

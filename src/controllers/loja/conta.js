@@ -40,6 +40,8 @@ export async function entrar(req, res) {
 const Senhas = { senha: senhaNova, confirmar: z.string().optional() };
 const conferemSenhas = [d => d.senha === d.confirmar, { path: ['confirmar'], message: 'As senhas não são iguais.' }];
 
+const enviarConfirmacao = async (clienteId, para) => emailServico.confirmarEmail(para, await Token.criar('confirmar_email', clienteId, 24 * 60));
+
 export const telaCadastro = tela('loja/conta/cadastro', 'Criar conta');
 export async function cadastrar(req, res) {
   try {
@@ -53,6 +55,7 @@ export async function cadastrar(req, res) {
       throw erro;
     }
     await iniciar(req, clienteId);
+    enviarConfirmacao(clienteId, d.email).catch(emailServico.registrarFalha);
     avisarNaProxima(req, 'Conta criada. Boas-vindas à Seven Store.');
     res.redirect(caminhoInterno(req.body.voltar, '/conta'));
   } catch (erro) { comErros('loja/conta/cadastro', { titulo: 'Criar conta' })(req, res, erro); }
@@ -81,6 +84,8 @@ export async function redefinir(req, res) {
     if (!clienteId) throw new ErroNegocio('Esse link venceu ou já foi usado. Peça um novo.', { status: 410 });
     await Cliente.definirSenha(clienteId, await hashSenha(d.senha));
     await Sessao.encerrarDoUsuario('loja', clienteId);
+    // Quem abriu o link recebeu o e-mail, então o endereço é dele.
+    await Cliente.confirmarEmail(clienteId);
     avisarNaProxima(req, 'Senha alterada. Entre com a nova senha.');
     res.redirect('/conta/entrar');
   } catch (erro) { comErros('loja/conta/redefinir', { titulo: 'Criar nova senha', valido: true })(req, res, erro); }
@@ -117,6 +122,20 @@ export async function trocarSenha(req, res) {
     Object.assign(req.body, { nome: req.cliente.nome, telefone: req.cliente.telefone });
     comErros('loja/conta/dados', dadosTela)(req, res, erro);
   }
+}
+
+export async function pedirConfirmacao(req, res) {
+  if (!req.cliente.email_confirmado_em) enviarConfirmacao(req.cliente.id, req.cliente.email).catch(emailServico.registrarFalha);
+  avisarNaProxima(req, 'Enviamos um link para o seu e-mail. Ele vale por 24 horas.');
+  res.redirect('/conta/dados');
+}
+/** Exige o link e a conta aberta. Assim, quem usa o e-mail de outra pessoa não ganha nada se ela clicar no link. */
+export async function confirmarEmail(req, res) {
+  const t = await Token.consultar('confirmar_email', req.query.token);
+  const certo = t?.usuario_id === req.cliente.id && await Token.consumir('confirmar_email', req.query.token);
+  if (certo) await Cliente.confirmarEmail(req.cliente.id);
+  avisarNaProxima(req, certo ? 'E-mail confirmado.' : 'Esse link venceu, já foi usado ou é de outra conta. Peça um novo.', certo ? 'ok' : 'erro');
+  res.redirect('/conta/dados');
 }
 
 export async function enderecos(req, res) {

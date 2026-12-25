@@ -28,7 +28,7 @@ export async function cliente(req, res) {
 export async function anonimizar(req, res) {
   const c = await Cliente.porId(idDaRota(req));
   if (!c) throw naoEncontrado('Cliente não encontrado.');
-  if (!await Cliente.anonimizar(c.id)) throw new ErroNegocio('Esse cliente tem um pedido em andamento. Conclua o pedido antes de remover os dados.', { status: 409 });
+  if (!await Cliente.anonimizar(c.id, { pelaEquipe: true })) throw new ErroNegocio('Esse cliente tem um pedido em andamento. Conclua o pedido antes de remover os dados.', { status: 409 });
   await auditar(req, 'removeu os dados pessoais', 'cliente', c.id);
   avisarNaProxima(req, 'Dados pessoais removidos. Os pedidos ficaram sem identificação.');
   res.redirect('/admin/clientes');

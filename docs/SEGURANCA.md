@@ -17,6 +17,7 @@ O que a loja faz para se proteger, onde isso está no código e o que depende de
 | Aviso de pagamento falso | Assinatura conferida, e o valor é consultado direto no Mercado Pago. | `src/services/mercadoPago.js` |
 | Arquivo malicioso | Só JPG, PNG e WebP, sempre regravados. Metadados são removidos. | `src/services/imagens.js` |
 | Ver pedido de outra pessoa | O pedido abre só para o dono da conta ou com um código secreto. | `src/controllers/loja/checkout.js` |
+| Conta com o e-mail de outra pessoa | Dados ligados só ao e-mail aparecem apenas depois de confirmar o endereço. | `src/controllers/loja/conta.js` |
 | Planilha maliciosa | Células que começariam uma fórmula são neutralizadas no CSV. | `src/services/csv.js` |
 
 **Cartão:** o cliente digita os dados na página do Mercado Pago. O site nunca recebe nem guarda número, validade ou código de segurança.

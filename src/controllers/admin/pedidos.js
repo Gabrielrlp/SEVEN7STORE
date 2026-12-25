@@ -108,7 +108,7 @@ export async function criar(req, res) {
     const itens = validar(z.array(z.object({ variacao_id: inteiro(1, 4294967295), quantidade: inteiro(1, 999) })).max(60), linhas);
     const unicas = [...itens.reduce((m, i) => m.set(i.variacao_id, { ...i, quantidade: (m.get(i.variacao_id)?.quantidade || 0) + i.quantidade }), new Map()).values()];
     if (d.desconto && !res.locals.pode('pedidos.desconto')) throw new ErroNegocio('Seu perfil não pode dar desconto.', { status: 403, campos: { desconto: 'Sem permissão.' } });
-    const cliente = d.email ? await Cliente.porEmail(d.email) : null;
+    const cliente = d.email ? await Cliente.porEmailConfirmado(d.email) : null;
     const p = await pedidos.criarManual({
       linhas: unicas, comprador: { nome: d.nome, telefone: d.telefone, email: d.email, cliente_id: cliente?.id }, origem: d.origem, forma: d.forma, status: d.status, desconto: d.desconto || 0, frete: d.frete || 0, observacao: d.observacao, funcionario: req.eu
     });

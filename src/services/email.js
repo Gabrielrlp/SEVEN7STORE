@@ -48,6 +48,9 @@ export const pedidoCancelado = p => enviar(p.email, `Pedido ${p.codigo} cancelad
 export const recuperarSenha = (para, token, area) => enviar(para, 'Redefinir sua senha', [
   'Recebemos um pedido para trocar a sua senha. O link vale por 30 minutos e só pode ser usado uma vez.', 'Se não foi você, ignore este e-mail: a senha continua a mesma.'],
 { texto: 'Criar nova senha', url: `${env.url}${area === 'admin' ? '/admin' : '/conta'}/redefinir?token=${token}` });
+export const confirmarEmail = (para, token) => enviar(para, 'Confirme o seu e-mail', [
+  'Confirme que este e-mail é seu para liberar todos os recursos da sua conta. O link vale por 24 horas e só funciona com a sua conta aberta.',
+  'Se você não criou uma conta na Seven Store, ignore esta mensagem.'], { texto: 'Confirmar e-mail', url: `${env.url}/conta/confirmar-email?token=${token}` });
 export const convite = (para, nome, token) => enviar(para, 'Seu acesso ao painel da Seven Store', [
   `Olá, ${nome.split(' ')[0]}. Crie a sua senha para entrar no painel. O link vale por 48 horas.`, 'No primeiro acesso você vai configurar a verificação em duas etapas no celular.'],
 { texto: 'Criar senha', url: `${env.url}/admin/redefinir?token=${token}` });

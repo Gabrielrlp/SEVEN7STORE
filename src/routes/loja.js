@@ -59,6 +59,8 @@ r.use('/conta', exigirCliente);
 r.get('/conta', conta.inicio);
 r.get('/conta/dados', conta.telaDados);
 r.post('/conta/dados', conta.salvarDados);
+r.get('/conta/confirmar-email', limites.consulta, conta.confirmarEmail);
+r.post('/conta/confirmar-email', limites.recuperar[0], conta.pedirConfirmacao);
 r.post('/conta/senha', limites.entrar, conta.trocarSenha);
 r.get('/conta/enderecos', conta.enderecos);
 r.get('/conta/enderecos/novo', conta.telaEndereco);

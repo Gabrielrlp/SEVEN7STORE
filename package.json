@@ -13,7 +13,7 @@
     "db:migrar": "node scripts/migrar.js",
     "db:exemplos": "node scripts/exemplos.js",
     "admin:criar": "node scripts/criar-admin.js",
-    "backup": "node scripts/backup.js",
+    "backup": "sh scripts/backup.sh",
     "test": "node --test --test-concurrency=1 --test-force-exit \"tests/**/*.test.js\""
   },
   "dependencies": {

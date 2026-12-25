@@ -35,6 +35,9 @@ export async function aplicar({ id, status, referencia, moeda, valor, tipo }, no
       return false;
     }
     await pedidos.confirmarPagamento(pedido.id);
+    if ((await Pagamento.doPedido(pedido.id)).filter(p => p.status === 'approved').length > 1) {
+      await Pedido.atualizar(pedido.id, { alerta: 'Este pedido recebeu mais de um pagamento. Confira e devolva o excedente no Mercado Pago.' });
+    }
   }
   if (['charged_back', 'in_mediation'].includes(status)) {
     await Pedido.atualizar(pedido.id, { alerta: 'O comprador contestou o pagamento no Mercado Pago. Confira no painel deles.' });

@@ -14,7 +14,8 @@ const AGRUPAR = {
 
 export const resumo = async ({ de, ate }) => {
   const r = await um(`SELECT COUNT(*) AS pedidos, COALESCE(SUM(p.total), 0) AS faturamento, COALESCE(ROUND(AVG(p.total)), 0) AS ticket,
-      COALESCE(SUM((SELECT SUM(quantidade) FROM pedido_itens WHERE pedido_id = p.id)), 0) AS pecas
+      COALESCE(SUM((SELECT SUM(quantidade) FROM pedido_itens WHERE pedido_id = p.id)), 0) AS pecas,
+      COALESCE(SUM((SELECT SUM(reembolsado) FROM pagamentos WHERE pedido_id = p.id)), 0) AS reembolsado
     FROM pedidos p WHERE ${VENDIDO} AND ${NO_PERIODO}`, [de, ate]);
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)]));
 };

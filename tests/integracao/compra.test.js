@@ -144,6 +144,9 @@ test('webhook: só com assinatura válida, e o valor é conferido no provedor', 
     assert.equal(await status(), 'pago');
     assert.equal((await avisar()).status, 200);
     assert.equal(await saldo(produto.variacaoId), 9);
+    assert.equal((await um('SELECT alerta FROM pedidos')).alerta?.includes('mais de um') ?? false, false);
+    await pagamentos.aplicar({ id: '988', status: 'approved', referencia: pedido.codigo, moeda: 'BRL', valor: pedido.total, tipo: 'pix' }, 'mercadopago');
+    assert.match((await um('SELECT alerta FROM pedidos')).alerta, /mais de um pagamento/);
   } finally {
     consulta.mock.restore();
     Object.assign(env.mercadoPago, { token: '', segredoWebhook: '' });

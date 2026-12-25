@@ -66,8 +66,8 @@ input[type=checkbox],input[type=radio]{width:19px;height:19px;margin:0;accent-co
 .status-pago,.status-em_separacao,.status-enviado{background:var(--preto);color:var(--branco);border-color:var(--preto)}
 .status-entregue{border-color:var(--verde);color:var(--verde)}
 .status-cancelado,.status-devolvido{color:var(--suave);text-decoration:line-through}
-.rolagem{overflow-x:auto}
+.rolagem{overflow-x:auto;position:relative}
 .paginas{display:flex;gap:16px;align-items:center;justify-content:center;margin:32px 0}
 
-@media(max-width:560px){.campos{grid-template-columns:repeat(2,minmax(0,1fr))}.campos>*{grid-column:1/-1}.campos>.c1,.campos>.c2{grid-column:span 1}}
+@media(max-width:560px){.campos{grid-template-columns:repeat(2,minmax(0,1fr))}.campos>*{grid-column:1/-1}.campos>:is(.c1+.c1,.c1:has(+.c1),.c2+.c2,.c2:has(+.c2)){grid-column:span 1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after,::details-content{transition:none!important;animation:none!important}}

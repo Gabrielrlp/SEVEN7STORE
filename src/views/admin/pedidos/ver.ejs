@@ -26,7 +26,7 @@
 </div>
 <div>
 <% if (edita && proximos.length) { %><section class="cartao"><h2>Atualizar status</h2><form action="<%= post %>/status" method="post" data-status><%- t %>
-<%- include('../../parciais/campo', { campo: { nome: 'status', rotulo: 'Novo status', tipo: 'select', opcoes: proximos.map(s => [s, STATUS_PEDIDO[s]]) }, dados: {}, erros: {} }) %>
+<%- include('../../parciais/campo', { campo: { nome: 'status', rotulo: 'Novo status', tipo: 'select', vazio: 'Escolha', opcoes: proximos.map(s => [s, STATUS_PEDIDO[s]]) }, dados: {}, erros: {} }) %>
 <% if (proximos.includes('enviado')) { %><div data-se="enviado"><%- include('../../parciais/campo', { campo: { id: 'st-rastreio', nome: 'rastreio', rotulo: 'Código de rastreio', obrigatorio: false, attrs: { maxlength: 80 } }, dados: p, erros: {} }) %></div><% } %>
 <% if (proximos.includes('devolvido')) { %><label class="marcar" data-se="devolvido"><input type="checkbox" name="repor" value="1" checked>Devolver as peças ao estoque</label><% } %>
 <%- include('../../parciais/campo', { campo: { nome: 'nota', rotulo: 'Observação', obrigatorio: false, dica: 'O cliente vê no andamento do pedido.', attrs: { maxlength: 300 } }, dados: {}, erros: {} }) %><button class="btn btn-forte">Atualizar</button>

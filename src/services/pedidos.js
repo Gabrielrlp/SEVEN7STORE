@@ -1,0 +1,228 @@
+// Ciclo de vida do pedido: criação, pagamento, mudança de status, trocas e devoluções.
+import { transacao } from '../config/db.js';
+import * as Cupom from '../models/Cupom.js';
+import * as Devolucao from '../models/Devolucao.js';
+import * as Estoque from '../models/Estoque.js';
+import * as Pedido from '../models/Pedido.js';
+import * as Produto from '../models/Produto.js';
+import { ErroNegocio, naoEncontrado } from '../utils/erros.js';
+import { STATUS_PEDIDO } from '../utils/formatos.js';
+import * as email from './email.js';
+import * as pagamentos from './pagamentos.js';
+import { calcularTotais, problemaCupom, subtotalDe } from './precos.js';
+
+const avisar = (nome, pedido) => { email[nome](pedido).catch(email.registrarFalha); };
+
+/** Junta o que foi pedido (variação e quantidade) com preço e estoque atuais do banco. */
+export async function montarItens(linhas) {
+  const dados = await Produto.itensPorVariacao(linhas.map(l => l.variacao_id));
+  return linhas.flatMap(l => {
+    const d = dados.find(x => x.variacao_id === l.variacao_id);
+    return d ? [{ ...d, quantidade: l.quantidade }] : [];
+  });
+}
+
+async function baixarEstoque(pedido, itens, funcionarioId = null) {
+  await Estoque.travar(itens.map(i => i.variacao_id));
+  for (const i of itens) {
+    await Estoque.movimentar({ variacaoId: i.variacao_id, tipo: 'venda', quantidade: -i.quantidade, motivo: `Pedido ${pedido.codigo}`, pedidoId: pedido.id, funcionarioId });
+  }
+}
+
+/**
+ * Fecha a compra do site. Preço, cupom e estoque são lidos do banco dentro da transação; do navegador só chegam
+ * a variação, a quantidade e as escolhas. `totalVisto` é o valor que a pessoa viu: se algo mudou, ela confirma de novo.
+ */
+export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCodigo, frete, clienteId, chaveEnvio, totalVisto, cfg }) {
+  const repetido = await Pedido.porChaveEnvio(chaveEnvio);
+  if (repetido) return repetido;
+
+  const pedido = await transacao(async () => {
+    if (!linhas.length) throw new ErroNegocio('Seu carrinho está vazio.');
+    await Estoque.travar(linhas.map(l => l.variacao_id));
+    const itens = await montarItens(linhas);
+    if (itens.length !== linhas.length) throw new ErroNegocio('Um dos produtos saiu do catálogo. Confira o carrinho.', { status: 409 });
+
+    let cupom = null;
+    if (cupomCodigo) {
+      cupom = await Cupom.porCodigo(cupomCodigo, { travar: true });
+      const problema = problemaCupom(cupom, subtotalDe(itens));
+      if (problema) throw new ErroNegocio(problema, { status: 409 });
+    }
+    const totais = calcularTotais({ itens, cupom, frete: frete.valor, forma, pixPercentual: cfg.pix_percentual });
+    if (totais.total !== totalVisto) throw new ErroNegocio('Os valores mudaram desde que você abriu esta página. Confira o novo total e confirme.', { status: 409 });
+    if (totais.total <= 0) throw new ErroNegocio('O total do pedido precisa ser maior que zero.');
+
+    const novo = await Pedido.inserir({
+      ...comprador, ...endereco, ...totais, chave_envio: chaveEnvio, origem: 'site', cliente_id: clienteId, forma_pagamento: forma,
+      cupom_id: cupom?.id, cupom_codigo: cupom?.codigo, frete_servico: frete.nome, frete_prazo: frete.prazo,
+      reservado_ate: new Date(Date.now() + cfg.minutos_reserva * 60_000)
+    }, itens);
+    if (cupom) await Cupom.usar(cupom.id);
+    await baixarEstoque(novo, itens);
+    await Pedido.registrar(novo.id, 'aguardando_pagamento', 'Site', 'Pedido criado');
+    return novo;
+  });
+  avisar('pedidoCriado', pedido);
+  return pedido;
+}
+
+/** Venda registrada pela equipe (WhatsApp ou loja física). */
+export async function criarManual({ linhas, comprador, origem, forma, status, desconto, frete, observacao, funcionario }) {
+  return transacao(async () => {
+    if (!linhas.length) throw new ErroNegocio('Adicione pelo menos um produto.');
+    await Estoque.travar(linhas.map(l => l.variacao_id));
+    const itens = await montarItens(linhas);
+    if (itens.length !== linhas.length) throw new ErroNegocio('Um dos produtos está oculto ou foi removido do catálogo.');
+    const subtotal = subtotalDe(itens);
+    if (desconto > subtotal) throw new ErroNegocio('O desconto é maior do que o valor dos produtos.', { campos: { desconto: 'Maior que os produtos.' } });
+    const pedido = await Pedido.inserir({
+      ...comprador, origem, status, forma_pagamento: forma, subtotal, desconto_manual: desconto, frete, total: subtotal - desconto + frete,
+      observacao, funcionario_id: funcionario.id, pago_em: status === 'aguardando_pagamento' ? null : new Date()
+    }, itens);
+    await baixarEstoque(pedido, itens, funcionario.id);
+    await Pedido.registrar(pedido.id, status, funcionario.nome, 'Venda registrada no painel');
+    await Produto.recalcularVendidos(itens.map(i => i.produto_id));
+    return pedido;
+  });
+}
+
+async function repor(pedido, itens, tipo, funcionarioId) {
+  for (const i of itens) {
+    const falta = i.quantidade - i.em_estoque;
+    if (falta <= 0) continue;
+    await Estoque.movimentar({ variacaoId: i.variacao_id, tipo, quantidade: falta, motivo: `Pedido ${pedido.codigo}`, pedidoId: pedido.id, funcionarioId });
+    await Pedido.marcarReposto(i.id, falta);
+  }
+}
+
+export async function mudarStatus(pedidoId, novo, { autor, funcionarioId = null, nota = null, rastreio, repor: devolverAoEstoque = false }) {
+  const pedido = await transacao(async () => {
+    const atual = await Pedido.travarPorId(pedidoId);
+    if (!atual) throw naoEncontrado('Pedido não encontrado.');
+    if (!Pedido.TRANSICOES[atual.status].includes(novo)) {
+      throw new ErroNegocio(`Um pedido “${STATUS_PEDIDO[atual.status]}” não pode passar para “${STATUS_PEDIDO[novo] || novo}”.`, { status: 409 });
+    }
+    const itens = await Pedido.itens(pedidoId);
+    if (novo === 'cancelado') {
+      await repor(atual, itens, 'cancelamento', funcionarioId);
+      if (atual.cupom_id) await Cupom.devolver(atual.cupom_id);
+    }
+    if (novo === 'devolvido' && devolverAoEstoque) await repor(atual, itens, 'devolucao', funcionarioId);
+    await Pedido.atualizar(pedidoId, {
+      status: novo, rastreio,
+      ...(novo === 'pago' && { pago_em: new Date() }),
+      ...(['cancelado', 'devolvido'].includes(novo) && { alerta: null })
+    });
+    await Pedido.registrar(pedidoId, novo, autor, nota);
+    await Produto.recalcularVendidos(itens.map(i => i.produto_id));
+    return { ...await Pedido.porId(pedidoId), anterior: atual.status };
+  });
+  if (novo === 'cancelado') await pagamentos.cancelarAbertos(pedidoId);
+  if (novo === 'pago') avisar('pagamentoConfirmado', pedido);
+  if (novo === 'enviado') avisar('pedidoEnviado', pedido);
+  if (novo === 'cancelado') avisar('pedidoCancelado', pedido);
+  return pedido;
+}
+
+/** Chamado quando o provedor confirma o pagamento. Repetir a chamada não tem efeito. */
+export async function confirmarPagamento(pedidoId) {
+  const resultado = await transacao(async () => {
+    const p = await Pedido.travarPorId(pedidoId);
+    if (p.status === 'aguardando_pagamento') return mudarStatus(pedidoId, 'pago', { autor: 'Pagamento on-line' });
+    if (p.status !== 'cancelado' || p.pago_em) return null;
+
+    // O dinheiro chegou depois que a reserva venceu. O estoque precisa ser baixado de novo, se ainda houver.
+    const itens = await Pedido.itens(pedidoId);
+    let alerta = null;
+    try {
+      await Estoque.travar(itens.map(i => i.variacao_id));
+      const saldos = await Promise.all(itens.map(i => Produto.variacaoPorId(i.variacao_id)));
+      if (itens.some((i, n) => saldos[n].estoque < i.quantidade)) throw new ErroNegocio('sem saldo');
+      await baixarEstoque(p, itens);
+      for (const i of itens) await Pedido.marcarReposto(i.id, -i.em_estoque);
+    } catch (erro) {
+      if (!(erro instanceof ErroNegocio)) throw erro;
+      alerta = 'Pago depois do prazo e sem estoque. Combine com o cliente ou faça o reembolso.';
+    }
+    if (p.cupom_id) await Cupom.usar(p.cupom_id);
+    await Pedido.atualizar(pedidoId, { status: 'pago', pago_em: new Date(), alerta });
+    await Pedido.registrar(pedidoId, 'pago', 'Pagamento on-line', alerta || 'Pago depois do prazo; estoque reservado novamente');
+    await Produto.recalcularVendidos(itens.map(i => i.produto_id));
+    return null;
+  });
+  return resultado;
+}
+
+/** Cancela pedidos não pagos no prazo e devolve o estoque. */
+export async function cancelarVencidos() {
+  let n = 0;
+  for (const { id } of await Pedido.vencidos()) {
+    try {
+      await mudarStatus(id, 'cancelado', { autor: 'Sistema', nota: 'Prazo de pagamento encerrado' });
+      n++;
+    } catch (erro) {
+      // Outro processo pode ter confirmado o pagamento entre a busca e o cancelamento.
+      if (!(erro instanceof ErroNegocio)) throw erro;
+    }
+  }
+  return n;
+}
+
+/** Abre uma troca ou devolução, a pedido do cliente ou da equipe. */
+export const solicitarDevolucao = (pedidoId, { tipo, motivo, itens }, funcionarioId = null) => transacao(async () => {
+  const pedido = await Pedido.travarPorId(pedidoId);
+  if (!['enviado', 'entregue'].includes(pedido?.status)) throw new ErroNegocio('Só é possível pedir troca ou devolução depois do envio.');
+  const [doPedido, usadas] = await Promise.all([Pedido.itens(pedidoId), Devolucao.comprometidas(pedidoId)]);
+  const escolhidos = itens.filter(i => i.quantidade > 0);
+  if (!escolhidos.length) throw new ErroNegocio('Escolha pelo menos um item.');
+  for (const e of escolhidos) {
+    const item = doPedido.find(i => i.id === e.itemId);
+    const livre = item ? item.quantidade - Number(usadas.find(u => u.id === item.id)?.n || 0) : 0;
+    if (e.quantidade > livre) throw new ErroNegocio('A quantidade escolhida é maior do que a disponível para troca ou devolução.');
+  }
+  return Devolucao.criar({ pedidoId, tipo, motivo, funcionarioId, status: funcionarioId ? 'aprovada' : 'solicitada' }, escolhidos);
+});
+
+/** Aprova, recusa ou conclui. Ao concluir: repõe o estoque, baixa a peça da troca e faz o reembolso. */
+export async function resolverDevolucao(devolucaoId, { acao, resposta, reporEstoque, reembolso, trocas = {}, funcionario }) {
+  return transacao(async () => {
+    const d = await Devolucao.travar(devolucaoId);
+    if (!d) throw naoEncontrado('Solicitação não encontrada.');
+    const destino = { aprovar: 'aprovada', recusar: 'recusada', concluir: 'concluida' }[acao];
+    const permitido = { solicitada: ['aprovada', 'recusada'], aprovada: ['concluida', 'recusada'] }[d.status] || [];
+    if (!permitido.includes(destino)) throw new ErroNegocio('Essa solicitação já foi resolvida.', { status: 409 });
+
+    let porFora = false;
+    if (destino === 'concluida') {
+      const pedido = await Pedido.travarPorId(d.pedido_id);
+      const itens = await Devolucao.itens(d.id);
+      if (reembolso > pedido.total) throw new ErroNegocio('O reembolso é maior do que o total do pedido.');
+      for (const i of itens) {
+        if (reporEstoque) {
+          await Estoque.movimentar({ variacaoId: i.variacao_id, tipo: 'devolucao', quantidade: i.quantidade, motivo: `Pedido ${pedido.codigo}`, pedidoId: pedido.id, funcionarioId: funcionario.id });
+          await Pedido.marcarReposto(i.pedido_item_id, i.quantidade);
+        }
+        if (d.tipo === 'troca') {
+          const nova = trocas[i.id];
+          const variacao = nova && await Produto.variacaoPorId(nova);
+          if (!variacao || variacao.produto_id !== i.produto_id) throw new ErroNegocio('Escolha a peça que vai no lugar de cada item.');
+          await Estoque.movimentar({ variacaoId: nova, tipo: 'saida', quantidade: -i.quantidade, motivo: `Troca do pedido ${pedido.codigo}`, pedidoId: pedido.id, funcionarioId: funcionario.id });
+          await Devolucao.definirTroca(i.id, nova);
+        }
+      }
+      await Devolucao.resolver(d.id, { status: destino, resposta, reembolso, funcionarioId: funcionario.id });
+      const todos = await Pedido.itens(pedido.id), usadas = await Devolucao.comprometidas(pedido.id);
+      const devolvidoTudo = d.tipo === 'devolucao' && todos.every(i => Number(usadas.find(u => u.id === i.id)?.n || 0) >= i.quantidade);
+      if (devolvidoTudo && Pedido.TRANSICOES[pedido.status].includes('devolvido')) {
+        await mudarStatus(pedido.id, 'devolvido', { autor: funcionario.nome, funcionarioId: funcionario.id, nota: 'Todos os itens foram devolvidos' });
+      }
+      await Produto.recalcularVendidos(todos.map(i => i.produto_id));
+      // Por último: se o provedor recusar, a transação inteira é desfeita.
+      if (reembolso > 0) porFora = !await pagamentos.reembolsar(pedido.id, reembolso, `devolucao-${d.id}`);
+    } else {
+      await Devolucao.resolver(d.id, { status: destino, resposta, funcionarioId: funcionario.id });
+    }
+    return { devolucao: d, destino, porFora };
+  });
+}

@@ -1,0 +1,53 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import nodemailer from 'nodemailer';
+import { env } from '../config/env.js';
+import { brl } from '../utils/formatos.js';
+import { log } from '../utils/log.js';
+
+export const configurado = Boolean(env.smtp.host);
+const transporte = configurado && nodemailer.createTransport({
+  host: env.smtp.host, port: env.smtp.port, secure: env.smtp.port === 465, requireTLS: env.smtp.port !== 465,
+  auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined
+});
+
+const escapar = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const registrarFalha = erro => log.error({ erro: erro.message }, 'Falha ao enviar e-mail');
+
+/** Usado nos testes para ler o que seria enviado. */
+export const enviados = [];
+
+async function enviar(para, assunto, paragrafos, botao = null) {
+  if (!para) return;
+  const texto = [...paragrafos, botao && `${botao.texto}: ${botao.url}`, 'Seven Store'].filter(Boolean).join('\n\n');
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f3f3f3;font-family:Arial,sans-serif;color:#0b0b0b">
+<div style="max-width:560px;margin:0 auto;padding:24px"><div style="background:#0b0b0b;color:#fff;padding:20px 24px;border-radius:12px 12px 0 0;font-size:22px;font-weight:bold">Seven Store</div>
+<div style="background:#fff;padding:24px;border-radius:0 0 12px 12px;font-size:15px;line-height:1.6"><h1 style="font-size:20px;margin:0 0 16px">${escapar(assunto)}</h1>
+${paragrafos.map(p => `<p>${escapar(p).replace(/\n/g, '<br>')}</p>`).join('')}
+${botao ? `<p><a href="${escapar(botao.url)}" style="display:inline-block;background:#0b0b0b;color:#fff;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:bold">${escapar(botao.texto)}</a></p>` : ''}</div></div></body></html>`;
+  if (env.teste) return void enviados.push({ para, assunto, texto });
+  if (transporte) return void await transporte.sendMail({ from: env.remetente, to: para, subject: assunto, text: texto, html });
+  if (env.producao) return log.error('SMTP não configurado: e-mail não enviado');
+  const pasta = path.join(env.storage, 'emails');
+  await mkdir(pasta, { recursive: true });
+  const arquivo = path.join(pasta, `${Date.now()}-${assunto.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`);
+  await writeFile(arquivo, html);
+  log.info({ arquivo }, 'E-mail gravado em arquivo (sem SMTP)');
+}
+
+const linkPedido = p => ({ texto: 'Ver pedido', url: `${env.url}/pedido/${p.codigo}?t=${p.token_acesso}` });
+
+export const pedidoCriado = p => enviar(p.email, `Recebemos o pedido ${p.codigo}`, [
+  `Olá, ${p.nome.split(' ')[0]}. Seu pedido foi registrado e as peças estão reservadas até o fim do prazo de pagamento.`, `Total: ${brl(p.total)}`], linkPedido(p));
+export const pagamentoConfirmado = p => enviar(p.email, `Pagamento confirmado: pedido ${p.codigo}`, ['Recebemos o pagamento. Agora vamos separar as suas peças.'], linkPedido(p));
+export const pedidoEnviado = p => enviar(p.email, `Seu pedido ${p.codigo} foi enviado`, [p.rastreio ? `Código de rastreio: ${p.rastreio}` : 'Suas peças estão a caminho.'], linkPedido(p));
+export const pedidoCancelado = p => enviar(p.email, `Pedido ${p.codigo} cancelado`, [p.anterior === 'aguardando_pagamento'
+  ? 'O pagamento não foi confirmado no prazo ou o pedido foi cancelado. Se ainda quiser as peças, é só refazer a compra.'
+  : 'Seu pedido foi cancelado. Se você já pagou, a loja vai tratar do reembolso.'], linkPedido(p));
+
+export const recuperarSenha = (para, token, area) => enviar(para, 'Redefinir sua senha', [
+  'Recebemos um pedido para trocar a sua senha. O link vale por 30 minutos e só pode ser usado uma vez.', 'Se não foi você, ignore este e-mail: a senha continua a mesma.'],
+{ texto: 'Criar nova senha', url: `${env.url}${area === 'admin' ? '/admin' : '/conta'}/redefinir?token=${token}` });
+export const convite = (para, nome, token) => enviar(para, 'Seu acesso ao painel da Seven Store', [
+  `Olá, ${nome.split(' ')[0]}. Crie a sua senha para entrar no painel. O link vale por 48 horas.`, 'No primeiro acesso você vai configurar a verificação em duas etapas no celular.'],
+{ texto: 'Criar senha', url: `${env.url}/admin/redefinir?token=${token}` });

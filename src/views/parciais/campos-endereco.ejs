@@ -1,0 +1,7 @@
+<%- include('campo', { campo: { nome: 'cep', rotulo: 'CEP', valor: String(dados.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2'), classe: 'c2', attrs: { inputmode: 'numeric', autocomplete: 'postal-code', maxlength: 9, 'data-cep': '' } } }) %>
+<%- include('campo', { campo: { nome: 'rua', rotulo: 'Rua', classe: 'c4', attrs: { autocomplete: 'address-line1', maxlength: 160 } } }) %>
+<%- include('campo', { campo: { nome: 'numero', rotulo: 'Número', classe: 'c2', attrs: { maxlength: 20 } } }) %>
+<%- include('campo', { campo: { nome: 'complemento', rotulo: 'Complemento', obrigatorio: false, classe: 'c4', attrs: { autocomplete: 'address-line2', maxlength: 80 } } }) %>
+<%- include('campo', { campo: { nome: 'bairro', rotulo: 'Bairro', classe: 'c2', attrs: { autocomplete: 'address-level3', maxlength: 100 } } }) %>
+<%- include('campo', { campo: { nome: 'cidade', rotulo: 'Cidade', classe: 'c3', attrs: { autocomplete: 'address-level2', maxlength: 100 } } }) %>
+<%- include('campo', { campo: { nome: 'uf', rotulo: 'UF', tipo: 'select', opcoes: UFS, vazio: '', classe: 'c1', attrs: { autocomplete: 'address-level1' } } }) %>

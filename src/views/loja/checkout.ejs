@@ -1,0 +1,44 @@
+<%- include('../parciais/topo') %>
+<h1>Finalizar compra</h1>
+<%- include('../parciais/mensagem') %>
+<% if (!logado) { %><p class="suave">Já tem conta? <a href="/conta/entrar?voltar=/checkout">Entre</a> para usar seus endereços. Se preferir, compre sem cadastro.</p><% } %>
+<form class="duas-colunas" action="/checkout" method="post" data-checkout>
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="chave" value="<%= chave %>">
+  <%# Enter no formulário atualiza o frete em vez de fechar a compra sem querer. %>
+  <button class="oculto" name="acao" value="atualizar" tabindex="-1" aria-hidden="true">Atualizar</button>
+  <div>
+    <section class="etapa"><h2>Seus dados</h2><div class="campos">
+      <%- include('../parciais/campo', { campo: { nome: 'nome', rotulo: 'Nome completo', classe: 'c6', attrs: { autocomplete: 'name', maxlength: 120 } } }) %>
+      <%- include('../parciais/campo', { campo: { nome: 'email', rotulo: 'E-mail', tipo: 'email', classe: 'c3', attrs: { autocomplete: 'email', maxlength: 190 } } }) %>
+      <%- include('../parciais/campo', { campo: { nome: 'telefone', rotulo: 'Celular com DDD', tipo: 'tel', classe: 'c3', attrs: { autocomplete: 'tel', maxlength: 20 } } }) %>
+    </div></section>
+    <section class="etapa"><h2>Entrega</h2>
+      <% if (enderecos.length > 1) { %><p class="enderecos-salvos">Usar endereço salvo: <% for (const e of enderecos) { %><a class="btn" href="/checkout?endereco=<%= e.id %>"><%= e.apelido %></a> <% } %></p><% } %>
+      <div class="campos"><%- include('../parciais/campos-endereco') %></div>
+      <div data-parte="fretes">
+        <h3>Envio</h3>
+        <% if (opcoes.length) { %><fieldset class="fretes-escolha"><legend class="oculto">Meio de envio</legend><% for (const o of opcoes) { %><label><input type="radio" name="frete" value="<%= o.id %>"<% if (frete.id === o.id) { %> checked<% } %>><span><%= o.nome %><small><%= o.prazo %></small></span><b class="<%= o.valor ? '' : 'gratis' %>"><%= o.valor ? brl(o.valor) : 'Grátis' %></b></label><% } %></fieldset>
+        <% } else { %><p class="<%= cep ? 'erro' : 'suave' %>"><%= cep ? 'Ainda não há envio cadastrado para esse CEP. Fale com a loja.' : 'Preencha o CEP para ver os meios de envio.' %></p><% } %>
+      </div>
+      <noscript><button class="btn" name="acao" value="atualizar" formnovalidate>Calcular frete e total</button></noscript>
+    </section>
+    <section class="etapa"><h2>Pagamento</h2>
+      <fieldset class="formas"><legend class="oculto">Forma de pagamento</legend>
+        <% for (const [v, nome, ic, nota] of [['pix', 'Pix', 'pix', cfg.pix_percentual > 0 ? `${cfg.pix_percentual}% de desconto` : 'Aprovação na hora'], ['credito', 'Cartão de crédito', 'credit-card', cfg.parcelas > 1 ? `Em até ${cfg.parcelas}x` : 'À vista'], ['debito', 'Cartão de débito', 'credit-card', 'À vista']]) { %>
+        <label><input type="radio" name="forma" value="<%= v %>"<% if (dados.forma === v) { %> checked<% } %>><span><%- icone(ic) %><b><%= nome %></b><small><%= nota %></small></span></label>
+        <% } %>
+      </fieldset>
+      <p class="dica"><%- icone('lock') %> No cartão, os dados são digitados na página segura do Mercado Pago. A Seven Store não vê nem guarda o número do seu cartão.</p>
+    </section>
+  </div>
+  <aside class="resumo" data-parte="resumo">
+    <h2>Seu pedido</h2>
+    <ul class="mini-itens"><% for (const i of itens) { %><li><span><%= i.quantidade %>x <%= i.nome %><small>Tamanho <%= i.tamanho %>, <%= i.cor %></small></span><b><%= brl(i.preco_final * i.quantidade) %></b></li><% } %></ul>
+    <%- include('../parciais/totais') %>
+    <input type="hidden" name="total" value="<%= totais.total %>">
+    <% if (temPagamento) { %><button class="btn btn-forte btn-bloco" name="acao" value="confirmar"<% if (!frete) { %> disabled<% } %>><%- icone('lock') %>Confirmar e pagar</button>
+    <p class="dica">Ao confirmar, você concorda com as políticas de <a href="/politicas/trocas-e-devolucoes" target="_blank">trocas</a>, <a href="/politicas/frete" target="_blank">frete</a> e <a href="/politicas/privacidade" target="_blank">privacidade</a>.</p>
+    <% } else { %><p class="aviso">O pagamento pelo site ainda não está disponível.</p><a class="btn btn-zap btn-bloco" href="<%= zap(`Quero comprar:\n${itens.map(i => `${i.quantidade}x ${i.nome}, tamanho ${i.tamanho}, ${i.cor}`).join('\n')}`) %>"><%- icone('whatsapp') %>Finalizar pelo WhatsApp</a><% } %>
+  </aside>
+</form>
+<%- include('../parciais/rodape') %>

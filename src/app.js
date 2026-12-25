@@ -1,0 +1,49 @@
+import express from 'express';
+import path from 'node:path';
+import { cabecalhos } from './middlewares/seguranca.js';
+import { rotaInexistente, tratarErros } from './middlewares/erros.js';
+import { ajudantes, locaisLoja } from './middlewares/locais.js';
+import * as limites from './middlewares/limites.js';
+import { env } from './config/env.js';
+import { q } from './config/db.js';
+import { PASTA } from './services/imagens.js';
+import rotasAdmin from './routes/admin.js';
+import rotasLoja from './routes/loja.js';
+import rotasWebhooks from './routes/webhooks.js';
+
+const RAIZ = path.resolve(import.meta.dirname, '..');
+
+export function criarApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', env.trustProxy);
+  app.set('query parser', 'simple');
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(RAIZ, 'src/views'));
+  if (env.producao) app.enable('view cache');
+  Object.assign(app.locals, ajudantes);
+
+  app.use(cabecalhos);
+  const guardar = { index: false, dotfiles: 'ignore', immutable: true, maxAge: env.producao ? '1y' : 0 };
+  app.use(express.static(path.join(RAIZ, 'public'), guardar));
+  app.use('/midia', express.static(PASTA, guardar), rotaInexistente);
+  app.get('/saude', async (req, res) => {
+    await q('SELECT 1');
+    res.json({ ok: true });
+  });
+
+  app.use('/webhooks', rotasWebhooks);
+  app.use(limites.geral);
+  app.use('/admin', rotasAdmin);
+  app.use(rotasLoja);
+
+  app.use(rotaInexistente);
+  // Garante que a página de erro tenha menu e rodapé mesmo quando a falha acontece antes dos middlewares da loja.
+  app.use((erro, req, res, next) => {
+    if (res.locals.cfg) return next(erro);
+    req.session ??= {};
+    locaisLoja(req, res, () => next(erro)).catch(() => next(erro));
+  });
+  app.use(tratarErros);
+  return app;
+}

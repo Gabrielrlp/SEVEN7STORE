@@ -1,0 +1,75 @@
+import * as Avaliacao from '../../models/Avaliacao.js';
+import * as Catalogo from '../../models/Catalogo.js';
+import * as Conteudo from '../../models/Conteudo.js';
+import * as Produto from '../../models/Produto.js';
+import { naoEncontrado } from '../../utils/erros.js';
+import { centavos, linhaUnica } from '../../utils/validacao.js';
+
+export async function inicio(req, res) {
+  const [banners, lancamentos, vendidos, destaques] = await Promise.all([
+    Conteudo.bannersAtivos(), Produto.vitrine('lancamentos'), Produto.vitrine('mais-vendidos'), Produto.destaques()
+  ]);
+  res.render('loja/inicio', { titulo: null, descricao: 'Streetwear e hip hop: camisas, moletons, calças, bermudas, tênis e acessórios da Seven Store.', banners, lancamentos, vendidos, destaques });
+}
+
+const SLUG = /^[a-z0-9.-]{1,201}$/;
+/** Lê os filtros do endereço, descartando o que não tem o formato esperado. */
+function lerFiltros(query) {
+  const lista = nome => [query[nome] || []].flat().filter(v => SLUG.test(v)).slice(0, 30);
+  const preco = nome => { const v = centavos(query[nome]); return v > 0 ? v : null; };
+  return {
+    categoria: lista('categoria'), cor: lista('cor'), tamanho: lista('tamanho'), marca: lista('marca'), min: preco('min'), max: preco('max'),
+    ordem: Object.hasOwn(Produto.ORDENACOES, query.ordem) ? query.ordem : null
+  };
+}
+
+async function listagem(req, res, base, { titulo, descricao, ordemPadrao = 'vendidos', trilha = [], ...extras }) {
+  const filtros = lerFiltros(req.query);
+  const ordem = filtros.ordem || ordemPadrao;
+  const consulta = { ...base, ...filtros };
+  const pagina = Math.min(Math.max(parseInt(req.query.pagina, 10) || 1, 1), 500);
+  const [resultado, facetas] = await Promise.all([Produto.listar(consulta, { ordem, pagina }), Produto.facetas(consulta)]);
+  const marcados = ['categoria', 'cor', 'tamanho', 'marca'].reduce((n, k) => n + filtros[k].length, 0) + (filtros.min ? 1 : 0) + (filtros.max ? 1 : 0);
+  res.render('loja/listagem', {
+    titulo, descricao: descricao || `${titulo} na Seven Store.`, trilha, ...resultado, facetas, filtros, marcados, ordem, pagina,
+    ordenacoes: Produto.ORDENACOES, query: req.query, ...extras
+  });
+}
+
+export const colecao = (nome, titulo, ordemPadrao) => (req, res) => listagem(req, res, { colecao: nome }, { titulo, ordemPadrao });
+
+export async function categoria(req, res) {
+  const cat = await Catalogo.categoriaPorSlug(req.params.categoria);
+  if (!cat) throw naoEncontrado('Essa categoria não existe.');
+  const sub = req.params.sub ? await Catalogo.subcategoriaPorSlug(cat.id, req.params.sub) : null;
+  if (req.params.sub && !sub) throw naoEncontrado('Essa categoria não existe.');
+  return listagem(req, res, { categoriaId: cat.id, subcategoriaId: sub?.id }, {
+    titulo: sub ? `${cat.nome}: ${sub.nome}` : cat.nome,
+    trilha: sub ? [{ nome: cat.nome, url: `/categoria/${cat.slug}` }, { nome: sub.nome }] : [{ nome: cat.nome }]
+  });
+}
+
+export async function busca(req, res) {
+  const termo = linhaUnica(req.query.q).slice(0, 80);
+  if (!termo) return res.redirect('/produtos');
+  res.locals.busca = termo;
+  return listagem(req, res, { busca: termo }, { titulo: `Busca: ${termo}`, trilha: [{ nome: 'Busca' }], semIndexar: true });
+}
+
+export async function produto(req, res) {
+  const p = await Produto.porSlug(req.params.slug);
+  if (!p) throw naoEncontrado('Esse produto não está mais disponível.');
+  const [imagens, variacoes, similares, avaliacoes] = await Promise.all([
+    Produto.imagens(p.id), Produto.variacoes(p.id), Produto.similares(p), Avaliacao.doProduto(p.id)
+  ]);
+  const unicos = (chave, montar) => [...new Map(variacoes.map(v => [v[chave], montar(v)])).values()];
+  res.render('loja/produto', {
+    titulo: p.nome, descricao: p.descricao.replace(/\s+/g, ' ').slice(0, 155), p, imagens, similares, avaliacoes,
+    trilha: [{ nome: p.categoria, url: `/categoria/${p.categoria_slug}` }, ...(p.subcategoria ? [{ nome: p.subcategoria, url: `/categoria/${p.categoria_slug}/${p.subcategoria_slug}` }] : []), { nome: p.nome }],
+    tamanhos: unicos('tamanho_id', v => ({ id: v.tamanho_id, nome: v.tamanho })),
+    cores: unicos('cor_id', v => ({ id: v.cor_id, nome: v.cor, hex: v.hex })),
+    // A quantidade exata só vai para a página se o admin ligou essa opção.
+    variacoes: variacoes.map(v => ({ id: v.id, t: v.tamanho_id, c: v.cor_id, tem: v.estoque > 0, ...(p.mostrar_estoque && { n: v.estoque }) })),
+    cep: req.session.cep || ''
+  });
+}

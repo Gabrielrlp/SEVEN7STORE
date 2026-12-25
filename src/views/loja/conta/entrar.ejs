@@ -1,0 +1,8 @@
+<%- include('../../parciais/topo') %>
+<section class="painel estreito"><h1>Entrar</h1><%- include('../../parciais/mensagem') %>
+<form action="/conta/entrar" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="voltar" value="<%= dados.voltar || '' %>">
+<%- include('../../parciais/campo', { campo: { nome: 'email', rotulo: 'E-mail', tipo: 'email', attrs: { autocomplete: 'email' } } }) %>
+<%- include('../../parciais/campo', { campo: { nome: 'senha', rotulo: 'Senha', tipo: 'password', attrs: { autocomplete: 'current-password' } } }) %>
+<button class="btn btn-forte btn-bloco">Entrar</button></form>
+<p class="entre-links"><a href="/conta/esqueci">Esqueci a senha</a><a href="/conta/cadastro<%= dados.voltar ? `?voltar=${encodeURIComponent(dados.voltar)}` : '' %>">Criar conta</a></p></section>
+<%- include('../../parciais/rodape') %>

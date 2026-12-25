@@ -7,6 +7,8 @@ export const pool = mysql.createPool({
   connectionLimit: 10,
   charset: 'utf8mb4',
   timezone: 'Z',
+  // Somas chegam como número. O dinheiro está em centavos inteiros, então não há perda de precisão.
+  decimalNumbers: true,
   dateStrings: ['DATE'],
   multipleStatements: false
 });

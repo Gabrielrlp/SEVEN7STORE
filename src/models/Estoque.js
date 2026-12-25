@@ -68,5 +68,5 @@ export async function historico({ tipo = '', variacao = null, pagina = 1 }) {
   return { linhas, total: n, paginas: Math.max(Math.ceil(n / 50), 1) };
 }
 
-/** Trava as variações sempre na mesma ordem, para duas compras simultâneas não se bloquearem. */
-export const travar = ids => q(`SELECT id FROM produto_variacoes WHERE id IN (${em(ids)}) ORDER BY id FOR UPDATE`, ids);
+/** Trava as variações sempre na mesma ordem, para duas compras simultâneas não se bloquearem, e devolve o saldo atual. */
+export const travar = ids => q(`SELECT id, estoque FROM produto_variacoes WHERE id IN (${em(ids)}) ORDER BY id FOR UPDATE`, ids);

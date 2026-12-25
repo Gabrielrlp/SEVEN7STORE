@@ -21,7 +21,7 @@ export function criarApp() {
   app.set('view engine', 'ejs');
   app.set('views', path.join(RAIZ, 'src/views'));
   if (env.producao) app.enable('view cache');
-  Object.assign(app.locals, ajudantes);
+  Object.assign(app.locals, ajudantes, { urlBase: env.url });
 
   app.use(cabecalhos);
   const guardar = { index: false, dotfiles: 'ignore', immutable: true, maxAge: env.producao ? '1y' : 0 };

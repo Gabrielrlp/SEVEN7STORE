@@ -46,7 +46,7 @@ table{border-collapse:collapse;width:100%}
 .btn-bloco{display:flex;width:100%}
 .botoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 
-.campo{display:grid;gap:5px;align-content:start;margin-bottom:14px}
+.campo{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;margin-bottom:14px}
 .campo label{font-weight:500;font-size:14px}.campo label small{color:var(--suave);font-weight:400}
 input,select,textarea{font:inherit;font-size:16px;color:inherit}
 input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea{width:100%;min-height:44px;padding:9px 13px;border:1px solid var(--borda);border-radius:var(--raio-p);background:var(--branco)}

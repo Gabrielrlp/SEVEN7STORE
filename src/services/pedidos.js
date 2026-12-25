@@ -34,12 +34,15 @@ async function baixarEstoque(pedido, itens, funcionarioId = null) {
  * a variação, a quantidade e as escolhas. `totalVisto` é o valor que a pessoa viu: se algo mudou, ela confirma de novo.
  */
 export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCodigo, frete, clienteId, chaveEnvio, totalVisto, cfg }) {
-  const repetido = await Pedido.porChaveEnvio(chaveEnvio);
+  let repetido = await Pedido.porChaveEnvio(chaveEnvio);
   if (repetido) return repetido;
 
   const pedido = await transacao(async () => {
     if (!linhas.length) throw new ErroNegocio('Seu carrinho está vazio.');
     await Estoque.travar(linhas.map(l => l.variacao_id));
+    // Clique duplo: o primeiro envio pode ter terminado enquanto este esperava a trava.
+    repetido = await Pedido.porChaveEnvio(chaveEnvio);
+    if (repetido) return repetido;
     const itens = await montarItens(linhas);
     if (itens.length !== linhas.length) throw new ErroNegocio('Um dos produtos saiu do catálogo. Confira o carrinho.', { status: 409 });
 
@@ -63,7 +66,7 @@ export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCod
     await Pedido.registrar(novo.id, 'aguardando_pagamento', 'Site', 'Pedido criado');
     return novo;
   });
-  avisar('pedidoCriado', pedido);
+  if (!repetido) avisar('pedidoCriado', pedido);
   return pedido;
 }
 
@@ -136,9 +139,8 @@ export async function confirmarPagamento(pedidoId) {
     const itens = await Pedido.itens(pedidoId);
     let alerta = null;
     try {
-      await Estoque.travar(itens.map(i => i.variacao_id));
-      const saldos = await Promise.all(itens.map(i => Produto.variacaoPorId(i.variacao_id)));
-      if (itens.some((i, n) => saldos[n].estoque < i.quantidade)) throw new ErroNegocio('sem saldo');
+      const saldos = await Estoque.travar(itens.map(i => i.variacao_id));
+      if (itens.some(i => saldos.find(s => s.id === i.variacao_id).estoque < i.quantidade)) throw new ErroNegocio('sem saldo');
       await baixarEstoque(p, itens);
       for (const i of itens) await Pedido.marcarReposto(i.id, -i.em_estoque);
     } catch (erro) {

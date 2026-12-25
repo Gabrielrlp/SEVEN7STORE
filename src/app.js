@@ -41,8 +41,11 @@ export function criarApp() {
   // Garante que a página de erro tenha menu e rodapé mesmo quando a falha acontece antes dos middlewares da loja.
   app.use((erro, req, res, next) => {
     if (res.locals.cfg) return next(erro);
-    req.session ??= {};
-    locaisLoja(req, res, () => next(erro)).catch(() => next(erro));
+    // A sessão provisória sai antes da resposta: o express-session quebraria ao tentar salvá-la.
+    const provisoria = !req.session;
+    if (provisoria) req.session = {};
+    const seguir = () => { if (provisoria) delete req.session; next(erro); };
+    locaisLoja(req, res, () => {}).then(seguir, seguir);
   });
   app.use(tratarErros);
   return app;

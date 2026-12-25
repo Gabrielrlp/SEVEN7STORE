@@ -7,6 +7,7 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 
 | Guia | Para quem |
 | --- | --- |
+| [Rodar no VS Code](docs/RODAR-NO-VSCODE.md) | Quem vai abrir a loja no próprio computador |
 | [Guia do painel](docs/PAINEL.md) | Quem cuida da loja no dia a dia |
 | [Regras de negócio](docs/REGRAS.md) | Quem precisa saber como o sistema decide |
 | [Modelo do banco](docs/BANCO.md) | Quem mexe no código |
@@ -16,47 +17,27 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 
 ## Rodar no seu computador
 
-Você precisa do Node.js 22 ou mais novo e do MySQL 8.
-
-1. Crie o banco e o usuário no MySQL:
-
-```sql
-CREATE DATABASE seven_store CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER 'seven'@'localhost' IDENTIFIED BY 'troque-esta-senha';
-GRANT ALL ON seven_store.* TO 'seven'@'localhost';
-```
-
-2. Instale as dependências:
+Você precisa do Node.js 22 ou mais novo e do MySQL 8. Se nunca fez isso, siga o [passo a passo no VS Code](docs/RODAR-NO-VSCODE.md).
 
 ```bash
 npm ci
 ```
 
-3. Copie `.env.example` para `.env` e preencha `APP_KEY`, `SESSION_SECRET` e `DB_PASSWORD`. O próprio arquivo mostra como gerar as chaves.
-
-4. Crie as tabelas:
-
 ```bash
-npm run db:migrar
+npm run preparar
 ```
-
-5. Opcional: coloque produtos de exemplo, todos com “(exemplo)” no nome.
-
-```bash
-npm run db:exemplos
-```
-
-6. Crie o primeiro acesso do painel. Não existe senha padrão.
 
 ```bash
 npm run admin:criar
 ```
 
-7. Inicie e abra <http://localhost:3000>. O painel fica em <http://localhost:3000/admin>.
-
 ```bash
 npm run dev
 ```
+
+O `preparar` pede a senha do root do MySQL, cria o banco, o usuário e o `.env` com chaves novas, monta as tabelas e coloca produtos de exemplo, todos com “(exemplo)” no nome. Não existe senha padrão no painel.
+
+A loja abre em <http://localhost:3000> e o painel em <http://localhost:3000/admin>. Para fazer cada parte à mão, copie `.env.example` para `.env`, preencha e use `npm run db:migrar` e `npm run db:exemplos`.
 
 Sem chaves do Mercado Pago, o ambiente de desenvolvimento usa um **pagamento simulado**, com botões para aprovar ou recusar. Sem SMTP, os e-mails viram arquivos em `storage/emails`.
 
@@ -64,10 +45,7 @@ Sem chaves do Mercado Pago, o ambiente de desenvolvimento usa um **pagamento sim
 
 Os testes usam um banco separado, `seven_store_test`, que é **apagado e recriado** a cada execução.
 
-```sql
-CREATE DATABASE seven_store_test;
-GRANT ALL ON seven_store_test.* TO 'seven'@'localhost';
-```
+O `npm run preparar` já cria esse banco.
 
 ```bash
 npm test

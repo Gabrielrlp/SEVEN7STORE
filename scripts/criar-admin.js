@@ -1,23 +1,9 @@
 // Cria o primeiro proprietário. A senha é digitada aqui e nunca aparece na tela, no histórico ou no código.
-import readline from 'node:readline';
 import { pool, q, um } from '../src/config/db.js';
 import { hashSenha } from '../src/utils/cripto.js';
 import { ErroNegocio } from '../src/utils/erros.js';
+import { encerrarPerguntas, perguntar } from './perguntar.js';
 import { email, senhaNova, texto, validar, z } from '../src/utils/validacao.js';
-
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
-const linhas = rl[Symbol.asyncIterator]();
-let oculto = false;
-const escrever = rl._writeToOutput?.bind(rl);
-if (escrever) rl._writeToOutput = t => { if (!oculto) escrever(t); };
-async function perguntar(texto, { esconder = false } = {}) {
-  process.stdout.write(texto);
-  oculto = esconder;
-  const { value } = await linhas.next();
-  oculto = false;
-  if (esconder) process.stdout.write('\n');
-  return value ?? '';
-}
 
 try {
   const existe = await um('SELECT f.id FROM funcionarios f JOIN perfis p ON p.id = f.perfil_id WHERE p.proprietario = 1 LIMIT 1');
@@ -33,6 +19,6 @@ try {
   console.error(erro.message, Object.values(erro.campos).join(' '));
   process.exitCode = 1;
 } finally {
-  rl.close();
+  encerrarPerguntas();
   await pool.end();
 }

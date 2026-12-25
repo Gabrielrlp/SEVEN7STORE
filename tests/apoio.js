@@ -1,6 +1,11 @@
 // Prepara o banco de testes e oferece um "navegador" que guarda cookies e o token do formulário.
+import { existsSync, readFileSync } from 'node:fs';
 import { after } from 'node:test';
+import { parseEnv } from 'node:util';
 process.env.NODE_ENV = 'test';
+// Do .env, os testes usam só o acesso ao MySQL. As chaves de pagamento e de e-mail ficam de fora.
+const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
+for (const nome of ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD']) if (local[nome]) process.env[nome] ||= local[nome];
 process.env.DB_NAME ||= 'seven_store_test';
 process.env.DB_USER ||= 'seven';
 process.env.DB_PASSWORD ||= 'seven_dev';

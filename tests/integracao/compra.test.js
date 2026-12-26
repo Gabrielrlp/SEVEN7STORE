@@ -6,7 +6,8 @@ import { env } from '../../src/config/env.js';
 import * as pedidos from '../../src/services/pedidos.js';
 import * as pagamentos from '../../src/services/pagamentos.js';
 import { enviados } from '../../src/services/email.js';
-import { cepsDeTeste } from '../../src/services/frete.js';
+import * as Pedido from '../../src/models/Pedido.js';
+import { cepsDeTeste, cotar } from '../../src/services/frete.js';
 import { brl } from '../../src/utils/formatos.js';
 import supertest from 'supertest';
 
@@ -268,6 +269,28 @@ test('frete demorado não apaga o que foi para o carrinho enquanto calculava', a
   }
   const { text } = await n.abrir('/carrinho');
   assert.ok(text.includes(`/produto/${produto.slug}`) && text.includes('30130-000'));
+});
+
+test('entrega da loja aparece ao lado do Melhor Envio; as outras regras ficam de reserva', async () => {
+  const cfg = { melhor_envio_ativo: true, cep_origem: '38400000', frete_gratis_acima: 0 }, itens = [{ preco_final: 10000, quantidade: 1, peso_g: 300, altura_cm: 5, largura_cm: 20, comprimento_cm: 30 }];
+  await criarFrete({ nome: 'Entregador da loja', valor: 1000, cep_inicio: '38400000', cep_fim: '38415999', entrega_propria: 1 });
+  const falso = mock.method(globalThis, 'fetch', async () => Response.json([{ id: 1, name: 'PAC', price: '25.00', company: { name: 'Correios' }, delivery_range: { min: 4, max: 7 } }]));
+  env.melhorEnvio.token = 'teste';
+  const nomes = async cep => (await cotar({ cep, itens, cfg })).opcoes.map(o => o.nome);
+  try {
+    assert.deepEqual(await nomes('38400100'), ['Entregador da loja', 'Correios PAC']);
+    assert.deepEqual(await nomes('30130000'), ['Correios PAC'], 'fora da cidade');
+    falso.mock.mockImplementation(async () => { throw new Error('fora do ar'); });
+    assert.deepEqual(await nomes('30130000'), ['Entrega'], 'sem o Melhor Envio, valem as regras');
+  } finally { env.melhorEnvio.token = ''; falso.mock.restore(); }
+});
+
+test('LGPD: dados de quem comprou sem conta saem do pedido encerrado', async () => {
+  const { pedido } = await comprar(new Navegador(), produto);
+  assert.equal(await Pedido.anonimizar(pedido.id), false, 'pedido em andamento');
+  await pedidos.mudarStatus(pedido.id, 'cancelado', { autor: 'Teste' });
+  assert.equal(await Pedido.anonimizar(pedido.id), true);
+  assert.deepEqual(await um('SELECT nome, email, telefone, rua, total FROM pedidos WHERE id = ?', [pedido.id]), { nome: 'Cliente removido', email: null, telefone: null, rua: null, total: pedido.total });
 });
 
 test('subcategoria oculta some da trilha e dos atalhos, e o produto continua à venda', async () => {

@@ -1,3 +1,4 @@
+import { enderecosDoSite } from '../../services/links.js';
 import * as Configuracao from '../../models/Configuracao.js';
 import * as Auditoria from '../../models/Auditoria.js';
 import * as Estoque from '../../models/Estoque.js';
@@ -68,3 +69,5 @@ export async function auditoria(req, res) {
   const r = await Auditoria.listar({ funcionario: Number(req.query.funcionario) || null, entidade: entidades.includes(req.query.entidade) ? req.query.entidade : '', ...intervalo(req.query), pagina });
   res.render('admin/auditoria', { titulo: 'Auditoria', ...r, pagina, entidades, equipe: await Funcionario.listar(), query: req.query });
 }
+
+export const links = async (req, res) => res.render('admin/links', { titulo: 'Endereços do site', grupos: await enderecosDoSite() });

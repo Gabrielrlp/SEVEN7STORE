@@ -17,7 +17,7 @@ A tela **Visão geral** lista o que ainda falta. Siga esta ordem:
 1. **Configurações › Dados da loja:** WhatsApp, e-mail, endereço, horário, CNPJ e redes sociais. O que ficar vazio aparece como “a preencher” no site.
 2. **Configurações › Pagamento:** desconto no Pix, número de parcelas e por quanto tempo a peça fica reservada.
 3. **Frete:** crie as regras reais e apague as de exemplo.
-4. **Configurações › Políticas:** privacidade, frete e trocas.
+4. **Configurações › Políticas:** termos, privacidade, frete e trocas. Já vêm com modelos prontos, que um advogado precisa revisar.
 5. **Marcas, Cores e Tamanhos:** confira as listas.
 6. **Produtos:** cadastre os seus e exclua os que têm “(exemplo)” no nome.
 7. **Banners:** troque os três de exemplo.
@@ -51,11 +51,11 @@ Vendas, cancelamentos e trocas mexem no estoque sozinhos. Não lance de novo à 
 | --- | --- |
 | Aguardando pagamento | Nada. Se o prazo passar, o sistema cancela e devolve as peças |
 | Pago | Separar as peças |
-| Em separação | Postar e informar o código de rastreio |
+| Em separação | Postar e informar o código de rastreio, ou chamar o entregador se o pedido disser “Entrega da loja” |
 | Enviado | Marcar como entregue quando chegar |
 | Entregue | Fim. O cliente já pode avaliar |
 
-O cliente recebe e-mail quando faz o pedido, quando o pagamento é confirmado, no envio, no cancelamento e em cada passo de uma troca ou devolução. A observação que você escreve ao mudar o status aparece para ele na página do pedido.
+O cliente recebe e-mail quando faz o pedido, quando o pagamento é confirmado, no cancelamento e em cada passo de uma troca ou devolução. Quem comprou com conta também é avisado na separação, no envio e na entrega, por e-mail e na aba **Avisos** da conta. A observação que você escreve ao mudar o status aparece para ele na página do pedido.
 
 **Venda pelo WhatsApp ou na loja física:** use **Registrar venda**. Ela baixa o estoque e entra nos relatórios. Se a peça vai ser enviada, abra **Endereço de entrega** e preencha: o CEP completa a rua. Um pedido registrado como “aguardando pagamento” **não vence sozinho**: marque como pago ou cancele.
 
@@ -79,9 +79,28 @@ O sistema **não barra solicitações fora do prazo**: confira a data de entrega
 - **Cupons:** porcentagem ou valor fixo, com compra mínima, validade e limite total de usos. Não existe limite por cliente.
 - **Aviso no topo do site** (Configurações › Dados da loja): uma frase de até 80 letras. Desconto no Pix, parcelas e frete grátis aparecem ali sozinhos.
 
+## Enviar promoções
+
+Em **Novidades › Nova mensagem**, escreva o assunto e a mensagem, escolha um cupom e o link do botão, e marque e-mail, WhatsApp ou os dois. Use **Mandar um teste para o meu e-mail** antes.
+
+- **E-mail:** sai sozinho, aos poucos. Dá para parar o envio ou repetir o que falhou.
+- **WhatsApp:** o painel prepara uma conversa por pessoa. Clique em **Abrir conversa** e aperte enviar. Mande aos poucos, para o WhatsApp não bloquear o número da loja.
+
+Só recebe quem autorizou, no rodapé ou no cadastro. Quem cancela sai da lista na hora.
+
+## Links do site
+
+A tela **Endereços do site** lista todos os caminhos, com botão de copiar. Use-os nos banners e nas mensagens, sempre sem acento: `/lancamentos`.
+
+Um banner com data de término sai do site sozinho nessa hora. O cadastro continua no painel, como “Encerrado”: mude a data para usar de novo.
+
 ## Frete
 
 Cada regra tem estados ou faixa de CEP, peso máximo, valor, valor por quilo extra e prazo. O cliente vê primeiro a opção mais barata, e é nela que vale o frete grátis geral, definido em Configurações. O carrinho mostra quanto falta para alcançar esse valor.
+
+**Entrega em Uberlândia:** crie uma regra com o nome “Entrega em Uberlândia”, CEP inicial 38400-000 e final 38415-999, o valor da taxa e o prazo, e marque **Entrega feita pela loja**. O pedido chega no painel com o aviso “Entrega da loja” e um botão para abrir o endereço no mapa, para mandar o entregador ou chamar um aplicativo. Os distritos podem usar CEPs até 38439-999: confira nos Correios quais a loja atende.
+
+Com o Melhor Envio ligado, os Correios vêm dele, e das suas regras só aparecem as marcadas como entrega da loja. O **CEP de onde os pedidos saem**, em Configurações, é o CEP da loja. Ele só serve para esse cálculo.
 
 ## Equipe
 

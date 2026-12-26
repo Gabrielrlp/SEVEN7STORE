@@ -5,6 +5,8 @@ import supertest from 'supertest';
 import { app, comprar, criarCliente, criarFrete, criarFuncionario, criarProduto, entrarNoPainel, Funcionario, limpar, Navegador, q, saldo, SENHA, um } from '../apoio.js';
 import rotas from '../../src/routes/admin.js';
 import { codigoDoPasso, passoAtual } from '../../src/utils/totp.js';
+import * as Conteudo from '../../src/models/Conteudo.js';
+import { enviarFila } from '../../src/services/campanhas.js';
 import { enviados } from '../../src/services/email.js';
 
 const equipe = {}, nav = {};
@@ -238,6 +240,46 @@ test('cadastros simples: criar, validar, ordenar, impedir exclusão em uso', asy
   assert.equal((await um("SELECT ufs FROM frete_regras WHERE nome = 'Sul'")).ufs, 'RS,SC');
   assert.equal((await n.enviar('/admin/promocoes/novo', { nome: 'P', percentual: 10, alvo: 'marca', ativo: 1 })).status, 422);
   assert.equal((await n.enviar('/admin/banners/novo', { titulo: 'B', link: 'javascript:alert(1)', ativo: 1 })).status, 422);
+});
+
+test('novidades: só recebe quem autorizou, uma vez, com link para sair; WhatsApp sai pela equipe', async () => {
+  await q('DELETE FROM novidades');
+  for (const [nome, whatsapp, sufixo] of [['Ana Lima', '34988880001', 'a'], ['Beto <b>', null, 'b'], ['Caio Saiu', '34988880003', 'c']]) {
+    await Conteudo.inscrever({ nome, whatsapp, email: `${sufixo}@novidades.com.br` });
+  }
+  const { token } = await um("SELECT token FROM novidades WHERE email = 'c@novidades.com.br'");
+  await Conteudo.cancelarInscricao(token);
+  await q("INSERT INTO cupons (codigo, tipo, valor) VALUES ('NOVO15', 'percentual', 15)");
+  const n = nav.Gerente, dados = { assunto: 'Oi, {nome}', mensagem: 'Chegou coisa nova.\n\nCorre!', cupom: 'NOVO15', link: '/lancamentos' };
+  assert.ok((await n.abrir('/admin/novidades/nova')).text.includes('NOVO15'));
+  assert.equal((await n.enviar('/admin/novidades/nova', { ...dados, acao: 'enviar' })).status, 422, 'sem canal');
+  assert.equal((await n.enviar('/admin/novidades/nova', { ...dados, por_email: '1', link: 'javascript:alert(1)' })).status, 422);
+  enviados.length = 0;
+  assert.equal((await n.enviar('/admin/novidades/nova', { ...dados, acao: 'teste' })).status, 200);
+  assert.deepEqual(enviados.map(e => e.para), [equipe.Gerente.email]);
+
+  enviados.length = 0;
+  const criada = await n.enviar('/admin/novidades/nova', { ...dados, por_email: '1', por_whatsapp: '1', acao: 'enviar' });
+  assert.equal(criada.status, 302);
+  assert.equal(await enviarFila(), 2);
+  assert.equal(await enviarFila(), 0, 'ninguém recebe duas vezes');
+  assert.deepEqual(enviados.map(e => e.para).sort(), ['a@novidades.com.br', 'b@novidades.com.br']);
+  assert.equal(enviados[0].assunto, 'Oi, Ana');
+  assert.ok(['NOVO15', '/lancamentos', '/novidades/cancelar?token='].every(t => enviados[0].texto.includes(t)));
+
+  const url = criada.headers.location, { text } = await n.abrir(url);
+  assert.equal(text.match(/wa\.me/g).length, 1, 'só quem tem WhatsApp e não cancelou');
+  assert.ok(decodeURIComponent(text).includes('Para não receber mais'));
+  const envio = text.match(/whatsapp\/(\d+)"/)[1];
+  await n.enviar(`${url}/whatsapp/${envio}`);
+  assert.ok((await n.abrir(url)).text.includes('Aberta em'));
+});
+
+test('endereços do site: tudo que está na lista abre', async () => {
+  const { text } = await nav.Estoquista.abrir('/admin/links'), visitante = new Navegador();
+  const urls = [...text.matchAll(/data-copiar="([^"]+)"/g)].map(m => m[1].replaceAll('&amp;', '&'));
+  assert.ok(urls.length > 40 && urls.includes('/categoria/tenis') && urls.includes('/categoria/camisas/oversize'));
+  for (const u of urls) assert.ok((await visitante.abrir(u)).status < 400, u);
 });
 
 test('configurações aparecem no site', async () => {

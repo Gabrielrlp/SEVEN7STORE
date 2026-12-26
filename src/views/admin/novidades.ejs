@@ -1,5 +1,0 @@
-<%- include('topo') %>
-<div class="titulo"><h1>Inscritos nas novidades</h1><% if (total) { %><a class="btn" href="/admin/novidades.csv"><%- icone('download') %>Baixar CSV</a><% } %></div>
-<p class="suave"><%= total === 1 ? '1 pessoa autorizou' : `${total} pessoas autorizaram` %> receber novidades. O arquivo traz o link de descadastro de cada uma: inclua em todo envio.</p>
-<% if (linhas.length) { %><div class="cartao rolagem"><table class="tabela cartoes"><thead><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Autorizou em</th></tr></thead><tbody><% for (const i of linhas) { %><tr><td data-titulo="Nome"><%= i.nome %></td><td class="quebra" data-titulo="E-mail"><%= i.email %></td><td data-titulo="WhatsApp"><%= telefone(i.whatsapp) %></td><td data-titulo="Autorizou em"><%= dataHora(i.consentimento_em) %></td></tr><% } %></tbody></table></div><%- include('../parciais/paginas') %><% } else { %><p class="cartao vazio">Ninguém se inscreveu ainda.</p><% } %>
-<%- include('rodape') %>

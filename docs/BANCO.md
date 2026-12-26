@@ -23,7 +23,7 @@ MySQL 8. A estrutura fica em `database/migrations`, aplicada em ordem por `npm r
 
 | Tabela | O que guarda | Ligada a |
 | --- | --- | --- |
-| `clientes` | Conta do cliente | Nenhuma |
+| `clientes` | Conta do cliente, termos aceitos e avisos já lidos | Nenhuma |
 | `enderecos` | Endereços salvos | `clientes` |
 
 ## Catálogo
@@ -62,6 +62,8 @@ MySQL 8. A estrutura fica em `database/migrations`, aplicada em ordem por `npm r
 | `avaliacoes` | Nota, texto, situação e resposta da loja | `clientes`, `pedidos`, `produtos` |
 | `mensagens` | Mensagens do formulário de contato | Nenhuma |
 | `novidades` | Inscritos, com data do consentimento | Nenhuma |
+| `campanhas` | Mensagens enviadas a quem autorizou novidades | `funcionarios` |
+| `campanha_envios` | Situação do envio para cada pessoa, por canal | `campanhas`, `novidades` |
 
 ## Visões
 

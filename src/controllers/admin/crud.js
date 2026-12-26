@@ -21,7 +21,7 @@ export function crud(r) {
 
   async function formulario(res, atual, { dados, erros = {}, mensagem = null } = {}) {
     const campos = await Promise.all(r.campos.map(async c => ({
-      ...c, obrigatorio: !c.opcional, opcoes: c.opcoes && await c.opcoes(atual),
+      ...c, obrigatorio: !c.opcional, opcoes: c.opcoes && await c.opcoes(atual), sugestoes: c.sugestoes && await c.sugestoes(),
       valor: dados ? dados[c.nome] : atual ? (c.formato ? c.formato(atual[c.nome], atual) : atual[c.nome]) : c.padrao
     })));
     res.render('admin/crud/form', { titulo: atual ? `Editar ${r.singular}` : `Cadastrar ${r.singular}`, r, base, campos, atual, erros, mensagem });

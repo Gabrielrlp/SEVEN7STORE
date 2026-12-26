@@ -29,4 +29,5 @@ export async function inscritos({ pagina = 1 }) {
   ]);
   return { linhas, total: n, paginas: Math.max(Math.ceil(n / 50), 1) };
 }
+export const publico = () => um('SELECT COUNT(*) AS email, COUNT(whatsapp) AS whatsapp FROM novidades WHERE cancelado_em IS NULL');
 export const todosInscritos = () => q('SELECT * FROM novidades WHERE cancelado_em IS NULL ORDER BY id DESC');

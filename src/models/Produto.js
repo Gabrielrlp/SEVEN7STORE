@@ -161,7 +161,7 @@ export function recalcularVendidos(produtoIds) {
     WHERE p.id IN (${em(ids)})`, ids);
 }
 
-export const paraSitemap = () => q('SELECT slug, atualizado_em FROM vw_catalogo ORDER BY id');
+export const paraSitemap = () => q('SELECT nome, slug, atualizado_em FROM vw_catalogo ORDER BY id');
 
 // Painel -------------------------------------------------------------------
 

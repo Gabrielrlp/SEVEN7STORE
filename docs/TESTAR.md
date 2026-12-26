@@ -28,13 +28,16 @@ Roteiro para conferir a loja com os produtos de exemplo, na ordem das etapas do 
 Sem as chaves do Mercado Pago, o pagamento é simulado e nada é cobrado.
 
 1. Compre um produto com o cupom de exemplo e Pix. Confira o desconto e o total.
-2. Clique em **Simular aprovação**. O pedido vira “Pago” e o estoque diminui.
+2. Digite outro CEP e veja o endereço mudar sozinho. Clique em **Simular aprovação**. O pedido vira “Pago” e o estoque diminui.
 3. No painel, marque como enviado, com um rastreio, e depois como entregue.
 4. Na página do pedido, peça uma troca. Aprove e conclua no painel.
 5. Registre uma venda de WhatsApp com endereço de entrega.
 6. Faça outra compra e use **Desistir da compra**. As peças voltam ao estoque.
 
 Os e-mails ficam em `storage/emails`, para você abrir no navegador.
+
+7. Compre sem entrar na conta e veja o aviso. Depois, crie a conta e guarde o pedido nela.
+8. Em **Novidades › Nova mensagem**, mande um teste para o seu e-mail.
 
 ## 5. Testes automáticos
 

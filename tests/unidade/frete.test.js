@@ -19,6 +19,11 @@ test('regra por estado, faixa de CEP e peso', () => {
   assert.equal(n({ peso_max_g: 900 }), 1);
   assert.equal(n({ peso_max_g: 899 }), 0);
 });
+test('entrega da loja é marcada como tal', () => {
+  const [o] = aplicarRegras([regra({ cep_inicio: '38400000', cep_fim: '38415999', entrega_propria: 1 })], { cep: '38400100', uf: 'MG', pesoG: 500, valorProdutos: 1000 });
+  assert.equal(o.propria, true);
+});
+
 test('quilo extra e frete grátis', () => {
   const valor = (r, p) => aplicarRegras([regra(r)], { ...pedido, ...p })[0].valor;
   assert.equal(valor({}, { pesoG: 1000 }), 2000);

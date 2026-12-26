@@ -22,17 +22,18 @@ Se o preço, o cupom ou o frete mudar enquanto o cliente está no checkout, o pe
 `src/services/frete.js`
 
 1. Com o Melhor Envio ligado e o CEP de origem preenchido, a cotação vem dele.
-2. Se ele falhar ou estiver desligado, valem as regras do painel.
+2. Com ele respondendo, das regras do painel só entram as marcadas como **entrega feita pela loja**. Se ele falhar ou estiver desligado, valem todas.
 3. O pacote soma os pesos, empilha as alturas e usa a maior largura e o maior comprimento.
 4. O frete grátis considera os produtos já com cupom e zera a opção mais barata.
 
 ## Do carrinho ao pedido
 
 1. O carrinho fica na sessão, com até 20 unidades por item. Não reserva estoque.
-2. No checkout, o cliente entra na conta ou compra sem cadastro.
-3. Ao confirmar, uma única transação trava o estoque, confere preço e cupom, cria o pedido e baixa as peças. Dois clientes não compram a mesma última unidade.
-4. Clicar duas vezes não cria dois pedidos.
-5. A reserva dura o tempo definido em **Configurações › Pagamento** (30 minutos, no valor inicial).
+2. No checkout, o cliente entra na conta ou compra sem cadastro. Sem conta, um aviso explica que não será possível acompanhar a entrega. Depois da compra, ele pode criar uma conta e guardar o pedido nela.
+3. O CEP preenche e trava rua, bairro, cidade e UF. O servidor consulta de novo e o resultado do CEP vale mais do que o que veio do navegador. O que o CEP não informa fica aberto.
+4. Ao confirmar, uma única transação trava o estoque, confere preço e cupom, cria o pedido e baixa as peças. Dois clientes não compram a mesma última unidade.
+5. Clicar duas vezes não cria dois pedidos.
+6. A reserva dura o tempo definido em **Configurações › Pagamento** (30 minutos, no valor inicial).
 
 ## Status do pedido
 
@@ -102,11 +103,21 @@ Só avalia quem tem o pedido **entregue**, uma vez por produto em cada pedido. A
 | `/busca?q=` | Busca |
 | `/produto/:slug` | Produto |
 | `/carrinho`, `/checkout`, `/pedido/:codigo` | Compra e acompanhamento |
-| `/conta` | Pedidos, dados, endereços e avaliações do cliente |
+| `/conta` | Pedidos, avisos, dados, endereços e avaliações do cliente |
 | `/contato`, `/avaliacoes`, `/politicas/:nome` | Institucional |
 | `/admin` | Painel. A permissão de cada tela está em `src/routes/admin.js` |
 | `/webhooks/mercadopago` | Aviso de pagamento |
 | `/saude` | Verificação do servidor |
+
+## Avisos ao cliente
+
+- As etapas da entrega (separação, envio, entrega) vão por e-mail e para a aba Avisos de quem comprou com conta. Nas vendas registradas pela equipe, vão por e-mail a quem informou o endereço.
+- Pedido feito, pagamento, cancelamento e trocas são avisados por e-mail a todos.
+
+## Termos e novidades
+
+- O aceite guarda a data e uma versão, calculada a partir do texto. Se os termos ou a privacidade mudam, a versão muda e o cliente aceita de novo ao entrar.
+- A mensagem de novidades vai só para quem tem autorização valendo na hora do envio. Cada pessoa recebe no máximo uma vez por canal, mesmo que o servidor reinicie no meio.
 
 ## Limites de tentativas
 
@@ -118,7 +129,7 @@ Só avalia quem tem o pedido **entregue**, uma vez por produto em cada pedido. A
 | Entrar | 20 erros em 15 minutos, e 8 por e-mail |
 | Criar conta | 10 por hora |
 | Recuperar senha | 10 por hora, e 3 por e-mail |
-| Contato, novidades, avaliação, devolução | 8 em 10 minutos |
+| Contato, novidades, avaliação, devolução, envio de promoções | 8 em 10 minutos |
 | Frete, CEP, checkout | 30 por minuto |
 | Pagar de novo ou cancelar | 15 em 10 minutos |
 | Cupom | 20 em 10 minutos |

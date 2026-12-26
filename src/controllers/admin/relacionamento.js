@@ -1,4 +1,4 @@
-// Clientes, avaliações, mensagens e inscritos nas novidades.
+// Clientes, avaliações e mensagens do contato.
 import { avisarNaProxima } from '../../middlewares/locais.js';
 import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Cliente from '../../models/Cliente.js';
@@ -61,11 +61,4 @@ export async function exportarMensagens(req, res) {
   await auditar(req, 'exportou', 'mensagem', null);
   enviarCsv(res, `mensagens-${hojeLocal()}`, { criado_em: 'Data', nome: 'Nome', email: 'E-mail', telefone: 'Telefone', assunto: 'Assunto', mensagem: 'Mensagem' },
     (await Conteudo.todasMensagens()).map(m => ({ ...m, criado_em: dataHora(m.criado_em), telefone: telefone(m.telefone) })));
-}
-
-export const novidades = async (req, res) => res.render('admin/novidades', { titulo: 'Inscritos nas novidades', ...await Conteudo.inscritos({ pagina: pagina(req) }), pagina: pagina(req), query: {} });
-export async function exportarNovidades(req, res) {
-  await auditar(req, 'exportou', 'novidades', null);
-  enviarCsv(res, `novidades-${hojeLocal()}`, { nome: 'Nome', email: 'E-mail', whatsapp: 'WhatsApp', consentimento_em: 'Autorizou em', descadastro: 'Link de descadastro' },
-    (await Conteudo.todosInscritos()).map(i => ({ ...i, whatsapp: telefone(i.whatsapp), consentimento_em: dataHora(i.consentimento_em), descadastro: `${req.app.locals.urlBase}/novidades/cancelar?token=${i.token}` })));
 }

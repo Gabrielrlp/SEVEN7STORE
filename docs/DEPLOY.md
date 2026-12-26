@@ -16,7 +16,7 @@ Instale o Docker pelo [guia oficial](https://docs.docker.com/engine/install/ubun
 sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable
 ```
 
-Baixe o projeto (o repositório privado pede o seu acesso ao GitHub):
+Baixe o projeto (se o repositório for privado, ele pede o seu acesso ao GitHub):
 
 ```bash
 git clone https://github.com/gabrielrlp/seven7store.git && cd seven7store
@@ -67,6 +67,8 @@ docker compose exec app npm run admin:criar
 ```
 
 ## 5. Mercado Pago
+
+O passo a passo completo, com testes, está em [Ligar o Pix e o cartão](PAGAMENTOS.md). Em resumo:
 
 1. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação.
 2. Copie o **Access Token** para `MERCADOPAGO_ACCESS_TOKEN`. Comece com as credenciais de teste.
@@ -139,6 +141,7 @@ Serve qualquer lugar com Node.js 22, MySQL 8 e disco permanente. Defina `NODE_EN
 
 ## Antes de divulgar
 
+- [ ] Tudo o que está em [O que falta configurar](PENDENCIAS.md).
 - [ ] A tela inicial do painel não mostra mais itens a preencher.
 - [ ] Compra de teste com Pix e cartão, do pagamento ao reembolso.
 - [ ] Políticas revisadas por alguém da área jurídica.

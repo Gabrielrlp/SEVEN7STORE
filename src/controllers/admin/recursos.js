@@ -1,18 +1,22 @@
 // Definição dos cadastros simples: campos, validação e colunas da lista. As telas são geradas a partir daqui.
 import * as Catalogo from '../../models/Catalogo.js';
 import { q } from '../../config/db.js';
+import { sugestoes } from '../../services/links.js';
 import { brl, cep, dataHora, paraCampoData, reais, slug, UFS } from '../../utils/formatos.js';
 import { ErroNegocio } from '../../utils/erros.js';
 import { cepOpcional, dataHoraOpcional, dinheiro, dinheiroOpcional, idOpcional, inteiro, inteiroOpcional, linkSeguro, marcado, texto, textoOpcional, z } from '../../utils/validacao.js';
 
 const nomes = lista => lista.map(x => [x.id, x.pai ? `${x.pai}: ${x.nome}` : x.nome]);
 const periodo = l => [l.inicio && `de ${dataHora(l.inicio)}`, l.fim && `até ${dataHora(l.fim)}`].filter(Boolean).join(' ') || 'Sem prazo';
-const situacao = { titulo: 'Situação', valor: l => l.ativo ? 'Ativo' : 'Inativo' };
+const situacao = {
+  titulo: 'Situação',
+  valor: l => !l.ativo ? 'Inativo' : l.fim && new Date(l.fim) <= new Date() ? 'Encerrado' : l.inicio && new Date(l.inicio) > new Date() ? 'Agendado' : 'Ativo'
+};
 const comSlug = d => ({ ...d, slug: slug(d.nome) || 'item' });
 const ativo = { nome: 'ativo', rotulo: 'Ativo', tipo: 'marcar', esquema: marcado, padrao: true };
 const inicioFim = [
   { nome: 'inicio', rotulo: 'Começa em', tipo: 'datetime-local', opcional: true, esquema: dataHoraOpcional, formato: paraCampoData, classe: 'c3' },
-  { nome: 'fim', rotulo: 'Termina em', tipo: 'datetime-local', opcional: true, esquema: dataHoraOpcional, formato: paraCampoData, classe: 'c3' }
+  { nome: 'fim', rotulo: 'Termina em', tipo: 'datetime-local', opcional: true, dica: 'Nessa hora ele sai do site sozinho. O cadastro continua aqui.', esquema: dataHoraOpcional, formato: paraCampoData, classe: 'c3' }
 ];
 const fimDepois = d => { if (d.inicio && d.fim && d.fim <= d.inicio) throw new ErroNegocio('Confira as datas.', { campos: { fim: 'Precisa ser depois do início.' } }); };
 
@@ -21,12 +25,12 @@ export const RECURSOS = [
     chave: 'categorias', titulo: 'Categorias e menu', singular: 'categoria', permissao: 'catalogo.editar', tabela: 'categorias', ordenavel: true, grupo: 'pai_id',
     ajuda: 'A ordem daqui é a ordem do menu Produtos. Subcategorias aparecem dentro da categoria.',
     listar: Catalogo.categorias,
-    colunas: [{ titulo: 'Nome', valor: l => l.pai_id ? `└ ${l.nome}` : l.nome, forte: l => !l.pai_id }, { titulo: 'Endereço', valor: l => `/${l.slug}` }, { titulo: 'Submenu', valor: l => l.usa_marcas ? 'Marcas' : l.pai_id ? '' : 'Subcategorias' }, situacao],
+    colunas: [{ titulo: 'Nome', valor: l => l.pai_id ? `└ ${l.nome}` : l.nome, forte: l => !l.pai_id }, { titulo: 'Endereço', valor: l => l.pai_id ? `/categoria/${l.pai_slug}/${l.slug}` : `/categoria/${l.slug}` }, { titulo: 'Submenu', valor: l => l.usa_marcas ? 'Marcas' : l.pai_id ? '' : 'Subcategorias' }, situacao],
     campos: [
       { nome: 'nome', rotulo: 'Nome', esquema: texto(80), classe: 'c3' },
       { nome: 'pai_id', rotulo: 'Fica dentro de', tipo: 'select', vazio: 'Nenhuma (categoria principal)', opcional: true, esquema: idOpcional, opcoes: async item => nomes((await Catalogo.categorias()).filter(c => !c.pai_id && c.id !== item?.id)), classe: 'c3' },
       { nome: 'texto_ver_todos', rotulo: 'Texto do link final', opcional: true, esquema: textoOpcional(80), dica: 'Por exemplo: Ver todas as camisas.' },
-      { nome: 'usa_marcas', rotulo: 'O submenu mostra marcas (como em Tênis)', tipo: 'marcar', esquema: marcado }, ativo
+      { nome: 'usa_marcas', rotulo: 'No menu, esta categoria abre por marcas (como Tênis) em vez de subcategorias', tipo: 'marcar', esquema: marcado }, ativo
     ],
     async preparar(d, atual) {
       if (d.pai_id) {
@@ -41,8 +45,8 @@ export const RECURSOS = [
   },
   {
     chave: 'marcas', titulo: 'Marcas', singular: 'marca', permissao: 'catalogo.editar', tabela: 'marcas', ordenavel: true, listar: Catalogo.marcas,
-    colunas: [{ titulo: 'Nome', valor: l => l.nome, forte: () => true }, { titulo: 'No menu de Tênis', valor: l => l.no_menu ? 'Sim' : 'Não' }, situacao],
-    campos: [{ nome: 'nome', rotulo: 'Nome', esquema: texto(80) }, { nome: 'no_menu', rotulo: 'Mostrar no submenu de Tênis', tipo: 'marcar', esquema: marcado }, ativo],
+    colunas: [{ titulo: 'Nome', valor: l => l.nome, forte: () => true }, { titulo: 'No menu', valor: l => l.no_menu ? 'Sim' : 'Não' }, situacao],
+    campos: [{ nome: 'nome', rotulo: 'Nome', esquema: texto(80) }, { nome: 'no_menu', rotulo: 'Mostrar no menu, dentro das categorias que abrem por marca (hoje, Tênis)', tipo: 'marcar', esquema: marcado }, ativo],
     preparar: (d, atual) => atual ? d : comSlug(d)
   },
   {
@@ -67,7 +71,7 @@ export const RECURSOS = [
       { nome: 'imagem_celular', tipo: 'bannerCelular', rotulo: 'Imagem para celular', dica: '1080 x 720 pixels (mais larga do que alta). Sem ela, o celular recorta a imagem de computador.' }],
     campos: [
       { nome: 'titulo', rotulo: 'Título', esquema: texto(120), dica: 'Lido por quem usa leitor de tela. Descreva o que está escrito na imagem.' },
-      { nome: 'link', rotulo: 'Ao clicar, abre', esquema: linkSeguro, padrao: '/produtos', dica: 'Um caminho do site, como /lancamentos, ou um endereço https://.' }, ...inicioFim, ativo],
+      { nome: 'link', rotulo: 'Ao clicar, abre', esquema: linkSeguro, padrao: '/produtos', sugestoes, dica: 'Escolha na lista ou escreva um caminho, como /lancamentos. Veja todos em Endereços do site.' }, ...inicioFim, ativo],
     preparar: d => { fimDepois(d); return d; }
   },
   {

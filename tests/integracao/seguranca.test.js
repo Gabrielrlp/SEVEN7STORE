@@ -82,6 +82,7 @@ test('termos: aceite no cadastro e na entrada, pedido de novo quando o texto mud
   assert.ok(await um("SELECT id FROM novidades WHERE email = 'bia@teste.com.br'"), 'novidades só com a caixa marcada');
   const { termos_versao: primeira } = await um("SELECT termos_versao FROM clientes WHERE email = 'bia@teste.com.br'");
   assert.match(primeira, /^[a-f0-9]{12}$/);
+  await n.abrir('/conta');
   await n.enviar('/conta/sair');
 
   assert.ok(!(await n.abrir('/conta/entrar')).text.includes('name="aceite"'), 'quem já aceitou não vê a caixa');

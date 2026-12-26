@@ -19,11 +19,18 @@ O que a loja faz para se proteger, onde isso está no código e o que depende de
 | Ver pedido de outra pessoa | O pedido abre só para o dono da conta ou com um código secreto. | `src/controllers/loja/checkout.js` |
 | Conta com o e-mail de outra pessoa | Dados ligados só ao e-mail aparecem apenas depois de confirmar o endereço. | `src/controllers/loja/conta.js` |
 | Script escondido em nome de produto | Os dados para buscadores (JSON-LD) trocam `<` por código, e a CSP barra scripts embutidos. | `src/middlewares/locais.js` |
+| Endereço trocado no navegador | O servidor consulta o CEP de novo e usa o resultado oficial. | `src/services/frete.js` |
 | Planilha maliciosa | Células que começariam uma fórmula são neutralizadas no CSV. | `src/services/csv.js` |
 
 **Cartão:** o cliente digita os dados na página do Mercado Pago. O site nunca recebe nem guarda número, validade ou código de segurança.
 
 **Auditoria:** as ações do painel ficam registradas com pessoa, data, IP e o que mudou, sem senhas nem segredos.
+
+## RLS (segurança por linha)
+
+RLS existe em bancos que o navegador acessa direto, como o Supabase. O MySQL não tem esse recurso, e aqui ele não faz falta: o navegador nunca fala com o banco. Toda consulta passa pelo servidor, que filtra pelo dono do dado. Um teste confere que um cliente não alcança dados de outro.
+
+No deploy com Docker, o banco não tem porta aberta para a internet. Em outra hospedagem, libere o banco só para o servidor do site.
 
 ## Prompt injection
 
@@ -35,7 +42,10 @@ Se um dia a loja ganhar um assistente, trate o que o cliente escreve como dado, 
 
 - O cliente baixa os próprios dados e exclui a conta em **Minha conta**.
 - Ao excluir, os pedidos continuam para fins fiscais, sem nome, contato ou endereço.
-- Novidades só são enviadas a quem autorizou, e é possível cancelar.
+- Novidades só são enviadas a quem autorizou, e toda mensagem leva o link para cancelar.
+- O aceite dos termos fica gravado com data e versão.
+- Quem comprou sem conta pode pedir a exclusão: o botão fica no pedido já encerrado, no painel.
+- Os modelos dos textos legais estão em `src/services/textosLegais.js`.
 
 ## O que depende de você
 

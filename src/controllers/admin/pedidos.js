@@ -62,6 +62,14 @@ export async function resolverAlerta(req, res) {
   res.redirect(`/admin/pedidos/${p.id}`);
 }
 
+export async function anonimizar(req, res) {
+  const p = await daRota(req);
+  if (!await Pedido.anonimizar(p.id)) throw new ErroNegocio('Só é possível em pedidos encerrados e feitos sem conta. Para quem tem conta, use a tela Clientes.', { status: 409 });
+  await auditar(req, 'removeu os dados pessoais', 'pedido', p.id);
+  avisarNaProxima(req, 'Dados pessoais removidos deste pedido.');
+  res.redirect(`/admin/pedidos/${p.id}`);
+}
+
 export async function reembolsar(req, res) {
   const p = await daRota(req);
   const d = validar(z.object({ valor: dinheiro(1), disponivel: inteiro(1, 999999999) }), req.body);

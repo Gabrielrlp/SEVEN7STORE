@@ -108,3 +108,7 @@ input[type=file]{width:100%;min-width:0;padding:10px;border:1px dashed var(--bor
 }
 @media print{.acesso{background:none}.acesso .botoes{display:none}}
 .cor-foto{margin-top:8px}.cor-foto label{display:flex;align-items:center;gap:8px;font-size:13px}.cor-foto select{min-height:38px;padding:5px 8px;font-size:14px}
+.enderecos li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--linha)}.enderecos li:first-child{border:0}.enderecos li>span{flex:1;min-width:0}.enderecos b,.enderecos code{display:block}.enderecos code{color:var(--suave);font-size:13px}.enderecos .btn{min-width:102px}
+.duas+h2,.suave+h2{margin-top:22px}.suave+.duas{margin-top:14px}
+.cartao .quebra+.botoes{margin-top:12px}
+.enderecos li>span,.aviso>span{overflow-wrap:anywhere;min-width:0}

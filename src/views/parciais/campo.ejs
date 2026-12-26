@@ -4,7 +4,7 @@
   const valor = c.valor !== undefined ? c.valor : locals.dados?.[c.nome];
   const erro = locals.erros?.[c.nome];
   const idCampo = `c-${c.id || c.nome}`;
-  const extras = { ...c.attrs, ...(erro && { 'aria-invalid': 'true' }), ...((erro || c.dica) && { 'aria-describedby': `${idCampo}-info` }) };
+  const extras = { ...c.attrs, ...(c.sugestoes && { list: `${idCampo}-lista` }), ...(erro && { 'aria-invalid': 'true' }), ...((erro || c.dica) && { 'aria-describedby': `${idCampo}-info` }) };
   const atributos = Object.entries(extras).filter(([, v]) => v !== false && v !== undefined);
 -%>
 <div class="campo <%= c.classe %>">
@@ -19,5 +19,6 @@
   <% } else { %>
   <input id="<%= idCampo %>" name="<%= c.nome %>" type="<%= c.tipo %>"<% if (c.tipo !== 'password') { %> value="<%= valor ?? '' %>"<% } %><% if (c.obrigatorio) { %> required<% } %><% for (const [k, v] of atributos) { %> <%= k %>="<%= v %>"<% } %>>
   <% } %>
+  <% if (c.sugestoes) { %><datalist id="<%= idCampo %>-lista"><% for (const s of c.sugestoes) { %><option value="<%= s.url %>"><%= s.nome %></option><% } %></datalist><% } %>
   <% if (erro || c.dica) { %><p id="<%= idCampo %>-info" class="<%= erro ? 'erro' : 'dica' %>"><%= erro || c.dica %></p><% } %>
 </div>

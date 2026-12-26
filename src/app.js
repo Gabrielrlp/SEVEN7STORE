@@ -27,7 +27,7 @@ export function criarApp() {
   const guardar = { index: false, dotfiles: 'ignore', immutable: true, maxAge: env.producao ? '1y' : 0 };
   app.use(express.static(path.join(RAIZ, 'public'), guardar));
   app.use('/midia', express.static(PASTA, guardar), rotaInexistente);
-  app.get('/saude', async (req, res) => {
+  app.get('/saude', limites.geral, async (req, res) => {
     await q('SELECT 1');
     res.json({ ok: true });
   });

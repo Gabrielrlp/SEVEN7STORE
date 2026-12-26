@@ -61,6 +61,29 @@ Para desligar, clique no terminal e aperte `Ctrl + C`. Nas próximas vezes, bast
 
 Para conferir a loja inteira, siga [Como testar](TESTAR.md).
 
+## Atualizar para uma versão nova
+
+O seu cadastro fica no MySQL, no arquivo `.env` e na pasta `storage`. **Não apague a pasta antiga.**
+
+1. Desligue a loja com `Ctrl + C`.
+2. Extraia o zip novo em outro lugar.
+3. Copie **o conteúdo** da pasta `seven-store` nova para dentro da antiga, a que tem o `.env`. Escolha **Substituir os arquivos**.
+4. No terminal, dentro da pasta antiga, rode:
+
+```bash
+npm ci
+```
+
+```bash
+npm run preparar
+```
+
+```bash
+npm run dev
+```
+
+O `preparar` atualiza o banco e mantém os seus dados.
+
 ## Se der erro
 
 | Mensagem | O que fazer |

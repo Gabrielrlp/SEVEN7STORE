@@ -21,6 +21,7 @@ export const PERMISSOES = {
   'configuracoes.editar': 'Editar dados da loja, pagamento e políticas',
   'avaliacoes.moderar': 'Moderar e responder avaliações',
   'mensagens.ver': 'Ler mensagens e inscritos nas novidades',
+  'novidades.enviar': 'Enviar promoções a quem autorizou receber',
   'auditoria.ver': 'Consultar o registro de auditoria'
 };
 

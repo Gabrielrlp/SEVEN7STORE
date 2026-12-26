@@ -25,6 +25,18 @@ $$('[data-envia-ao-mudar]').forEach(f => f.addEventListener('change', () => f.re
 $('[data-voltar]')?.addEventListener('click', () => history.back());
 $('[data-imprimir]')?.addEventListener('click', () => print());
 
+$$('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
+  const rotulo = $('span', b);
+  try { await navigator.clipboard.writeText(b.dataset.copiar); rotulo.textContent = 'Copiado'; } catch { rotulo.textContent = 'Copie à mão'; }
+  setTimeout(() => { rotulo.textContent = 'Copiar'; }, 1800);
+}));
+
+// Novidades: abrir a conversa já marca a pessoa como atendida.
+$$('[data-conversa]').forEach(form => $('a', form).addEventListener('click', async () => {
+  const r = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin' }).catch(() => null);
+  if (r?.ok) $('[data-situacao]', form.closest('tr')).textContent = 'Aberta agora';
+}));
+
 // Produto: a subcategoria acompanha a categoria.
 const categoria = $('#c-categoria_id'), sub = $('#c-subcategoria_id');
 if (sub) {

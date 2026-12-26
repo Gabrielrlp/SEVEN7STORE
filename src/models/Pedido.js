@@ -52,6 +52,10 @@ export async function atualizar(id, dados) {
 }
 export const marcarReposto = (itemId, quantidade) => q('UPDATE pedido_itens SET em_estoque = em_estoque + ? WHERE id = ?', [quantidade, itemId]);
 
+/** LGPD: apaga os dados de quem comprou sem conta. Os valores ficam, por exigência fiscal. */
+export const anonimizar = async id => (await q(`UPDATE pedidos SET nome = 'Cliente removido', email = NULL, telefone = NULL, cep = NULL, rua = NULL, numero = NULL, complemento = NULL, bairro = NULL, observacao = NULL
+  WHERE id = ? AND cliente_id IS NULL AND status IN ('entregue', 'cancelado', 'devolvido')`, [id])).affectedRows === 1;
+
 export const vincular = async (id, clienteId) => (await q("UPDATE pedidos SET cliente_id = ? WHERE id = ? AND cliente_id IS NULL AND origem = 'site'", [clienteId, id])).affectedRows === 1;
 
 // O que a própria pessoa fez (criar e cancelar o pedido) não vira aviso para ela.

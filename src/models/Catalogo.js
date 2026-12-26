@@ -26,7 +26,7 @@ export async function menu() {
 export const categoriaPorSlug = slug => um('SELECT * FROM categorias WHERE slug = ? AND pai_id IS NULL AND ativo = 1', [slug]);
 export const subcategoriaPorSlug = (paiId, slug) => um('SELECT * FROM categorias WHERE slug = ? AND pai_id = ? AND ativo = 1', [slug, paiId]);
 
-export const categorias = () => q(`SELECT c.*, p.nome AS pai FROM categorias c LEFT JOIN categorias p ON p.id = c.pai_id
+export const categorias = () => q(`SELECT c.*, p.nome AS pai, p.slug AS pai_slug FROM categorias c LEFT JOIN categorias p ON p.id = c.pai_id
   ORDER BY COALESCE(p.ordem, c.ordem), COALESCE(p.id, c.id), c.pai_id IS NOT NULL, c.ordem, c.nome`);
 export const marcas = () => q('SELECT * FROM marcas ORDER BY ordem, nome');
 export const cores = () => q('SELECT * FROM cores ORDER BY ordem, nome');

@@ -233,6 +233,10 @@ $$('[data-trilho]').forEach(s => s.addEventListener('click', e => {
 // Checkout: CEP, envio e forma de pagamento recalculam frete e total no servidor.
 const checkout = $('[data-checkout]');
 if (checkout) {
+  // Quem não entrou na conta é avisado uma vez por visita.
+  const avisoConta = $('[data-aviso-conta]');
+  if (avisoConta && !sessionStorage.getItem('aviso-conta')) avisoConta.showModal();
+  avisoConta?.addEventListener('close', () => sessionStorage.setItem('aviso-conta', '1'));
   let vez = 0;
   checkout.addEventListener('change', async e => {
     if (!['cep', 'frete', 'forma'].includes(e.target.name)) return;

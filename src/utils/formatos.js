@@ -40,9 +40,29 @@ export const STATUS_PEDIDO = {
   cancelado: 'Cancelado',
   devolvido: 'Devolvido'
 };
+/** O que o cliente lê em cada etapa. Vale para a página de avisos e para o e-mail. */
+export const AVISO_PEDIDO = {
+  pago: 'Pagamento confirmado', em_separacao: 'Estamos separando as suas peças', enviado: 'Seu pedido saiu para entrega', entregue: 'Pedido entregue', cancelado: 'Pedido cancelado', devolvido: 'Pedido devolvido'
+};
 export const FORMAS_PAGAMENTO = { pix: 'Pix', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro' };
 export const ORIGENS = { site: 'Site', whatsapp: 'WhatsApp', loja: 'Loja física' };
 export const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+
+/** Resumo do pedido para a conversa no WhatsApp. */
+export function mensagemPedido(p, itens) {
+  const endereco = p.rua && `${p.rua}, ${p.numero}${p.complemento ? `, ${p.complemento}` : ''}, ${p.bairro}, ${p.cidade}/${p.uf}, CEP ${cep(p.cep)}`;
+  const desconto = p.desconto_cupom + p.desconto_pix + p.desconto_manual;
+  return [
+    `Olá! Quero falar sobre o pedido ${p.codigo}.`, '',
+    'Produtos:', ...itens.map(i => `- ${i.quantidade}x ${i.nome}, tamanho ${i.tamanho}, ${i.cor}: ${brl(i.preco_unitario * i.quantidade)}`), '',
+    `Pagamento: ${FORMAS_PAGAMENTO[p.forma_pagamento]} (${STATUS_PEDIDO[p.status].toLowerCase()})`,
+    p.frete_servico && `Envio: ${p.frete_servico}${p.frete_prazo ? `, ${p.frete_prazo}` : ''}`,
+    endereco && `Entrega: ${endereco}`,
+    desconto > 0 && `Desconto: ${brl(desconto)}`,
+    `Frete: ${p.frete ? brl(p.frete) : 'grátis'}`,
+    `Total com frete: ${brl(p.total)}`
+  ].filter(l => l || l === '').join('\n');
+}
 
 /** Tabela de medidas escrita pelo admin: uma linha por tamanho, colunas separadas por "|". */
 export function tabelaMedidas(texto) {

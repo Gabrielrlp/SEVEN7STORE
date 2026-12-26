@@ -29,7 +29,7 @@
   </section>
   <div class="colunas largura">
     <nav aria-label="Departamentos"><h2>Departamentos</h2><a href="/">Início</a><a href="/produtos">Todos os Produtos</a><a href="/contato">Contato</a><a href="/avaliacoes">Avaliações</a></nav>
-    <nav aria-label="Políticas"><h2>Políticas</h2><a href="/politicas/privacidade">Privacidade</a><a href="/politicas/frete">Frete</a><a href="/politicas/trocas-e-devolucoes">Trocas e devoluções</a></nav>
+    <nav aria-label="Políticas"><h2>Políticas</h2><a href="/politicas/termos">Termos de uso</a><a href="/politicas/privacidade">Privacidade</a><a href="/politicas/frete">Frete</a><a href="/politicas/trocas-e-devolucoes">Trocas e devoluções</a></nav>
     <address><h2>Entre em contato</h2>
       <p><%- icone('whatsapp') %><% if (cfg.whatsapp) { %><a href="<%= zap() %>" target="_blank" rel="noopener"><%= telefone(cfg.whatsapp) %></a><% } else { %>WhatsApp: a preencher<% } %></p>
       <p><%- icone('envelope') %><% if (cfg.email) { %><a href="mailto:<%= cfg.email %>"><%= cfg.email %></a><% } else { %>E-mail: a preencher<% } %></p>

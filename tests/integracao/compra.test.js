@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import test, { before, beforeEach, mock } from 'node:test';
-import { app, COMPRADOR, comprar, Configuracao, criarCliente, criarFrete, criarProduto, limpar, Navegador, q, saldo, um } from '../apoio.js';
+import { app, COMPRADOR, comprar, Configuracao, criarCliente, criarFrete, criarProduto, limpar, Navegador, q, saldo, SENHA, um } from '../apoio.js';
 import { env } from '../../src/config/env.js';
 import * as pedidos from '../../src/services/pedidos.js';
 import * as pagamentos from '../../src/services/pagamentos.js';
 import { enviados } from '../../src/services/email.js';
+import { cepsDeTeste } from '../../src/services/frete.js';
+import { brl } from '../../src/utils/formatos.js';
 import supertest from 'supertest';
 
 let produto;
@@ -186,7 +188,7 @@ test('troca não tira a peça dos vendidos, devolução tira; repor não soma em
 });
 
 test('cliente acompanha a troca: e-mail em cada passo, resposta guardada e observação visível', async () => {
-  const n = new Navegador(), { pedido, codigo } = await comprar(n, produto, { forma: 'credito' }), funcionario = { id: null, nome: 'Teste' };
+  const n = await criarCliente(), { pedido, codigo } = await comprar(n, produto, { forma: 'credito' }), funcionario = { id: null, nome: 'Teste' };
   await pagamentos.simular(pedido, true);
   await pedidos.mudarStatus(pedido.id, 'enviado', { autor: 'Teste', nota: 'Saiu pela <transportadora>' });
   const { id: itemId } = await um('SELECT id FROM pedido_itens');
@@ -308,6 +310,60 @@ test('webhook: só com assinatura válida, e o valor é conferido no provedor', 
     consulta.mock.restore();
     Object.assign(env.mercadoPago, { token: '', segredoWebhook: '' });
   }
+});
+
+test('o CEP manda no endereço, mesmo com os campos alterados no navegador', async () => {
+  const n = new Navegador();
+  cepsDeTeste['30130000'] = { rua: 'Avenida Afonso Pena', bairro: '', cidade: 'Belo Horizonte', uf: 'MG' };
+  try {
+    assert.deepEqual((await n.abrir('/cep/30130000')).body, cepsDeTeste['30130000']);
+    const { pedido } = await comprar(n, produto, { rua: 'Rua Trocada', bairro: 'Funcionários', cidade: 'Outra' });
+    assert.deepEqual([pedido.rua, pedido.bairro, pedido.cidade], ['Avenida Afonso Pena', 'Funcionários', 'Belo Horizonte']);
+  } finally { delete cepsDeTeste['30130000']; }
+});
+
+test('compra sem conta: aviso antes, sem etapas da entrega, e pode ser guardada na conta depois', async () => {
+  const n = new Navegador(), { pedido, codigo } = await comprar(n, produto);
+  assert.ok((await n.abrir(`/pedido/${codigo}`)).text.includes('Quer acompanhar a entrega?'));
+  await pagamentos.simular(pedido, true);
+  enviados.length = 0;
+  await pedidos.mudarStatus(pedido.id, 'enviado', { autor: 'Equipe', rastreio: 'BR123' });
+  assert.equal(enviados.length, 0, 'etapas da entrega são de quem tem conta');
+  let pagina = (await n.abrir(`/pedido/${codigo}`)).text;
+  assert.ok(!pagina.includes('BR123') && !pagina.includes('Andamento'));
+
+  // Outra pessoa, com conta, não alcança nem toma o pedido.
+  const outra = await criarCliente('outra@teste.com.br');
+  await outra.abrir('/conta');
+  assert.equal((await outra.enviar(`/pedido/${codigo}/vincular`)).status, 404);
+
+  await n.abrir('/conta/cadastro');
+  await n.enviar('/conta/cadastro', { nome: 'Cliente Novo', email: 'novo@teste.com.br', telefone: '31988887777', senha: SENHA, confirmar: SENHA, aceite: '1', voltar: `/pedido/${codigo}` });
+  assert.equal(n.resposta.headers.location, `/pedido/${codigo}`);
+  await n.abrir(`/pedido/${codigo}`);
+  await n.enviar(`/pedido/${codigo}/vincular`);
+  pagina = (await n.abrir(`/pedido/${codigo}`)).text;
+  assert.ok(pagina.includes('BR123') && pagina.includes('Andamento'));
+});
+
+test('compra com conta: avisos no site e por e-mail em cada etapa', async () => {
+  const n = await criarCliente(), { pedido, codigo } = await comprar(n, produto);
+  assert.ok(!/avisos? novos?/.test((await n.abrir('/')).text), 'criar o pedido não gera aviso');
+  await pagamentos.simular(pedido, true);
+  enviados.length = 0;
+  for (const s of ['em_separacao', 'enviado', 'entregue']) await pedidos.mudarStatus(pedido.id, s, { autor: 'Equipe' });
+  assert.deepEqual(enviados.map(e => e.assunto), [`Estamos separando o pedido ${codigo}`, `Seu pedido ${codigo} foi enviado`, `Pedido ${codigo} entregue`]);
+  assert.match((await n.abrir('/')).text, /4 avisos novos/);
+  assert.ok((await n.abrir('/conta/avisos')).text.includes('Seu pedido saiu para entrega'));
+  assert.ok(!/avisos? novos?/.test((await n.abrir('/')).text), 'ler a página zera o contador');
+});
+
+test('conversa do pedido no WhatsApp leva pagamento, envio, endereço, produto e total', async () => {
+  await Configuracao.salvar({ whatsapp: '34999990000' });
+  const n = new Navegador(), { pedido, codigo } = await comprar(n, produto);
+  const link = (await n.abrir(`/pedido/${codigo}`)).text.match(/href="(https:\/\/wa\.me\/5534999990000\?text=[^"]+)"[^>]*>[^<]*<svg.*?<\/svg>Falar sobre o pedido/)[1];
+  const texto = decodeURIComponent(link.split('text=')[1]);
+  for (const parte of [codigo, 'Camiseta', 'tamanho M', 'Pagamento: Pix', 'Envio: Entrega', 'Entrega: Rua A, 10', 'Frete: R$', `Total com frete: ${brl(pedido.total)}`]) assert.ok(texto.includes(parte), parte);
 });
 
 test('pedido só abre para o dono', async () => {

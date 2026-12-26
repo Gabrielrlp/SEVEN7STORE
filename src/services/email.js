@@ -43,6 +43,8 @@ export const pagamentoConfirmado = p => enviar(p.email, `Pagamento confirmado: p
 export const pagoSemEstoque = p => enviar(p.email, `Recebemos o pagamento do pedido ${p.codigo}`, [
   'O pagamento chegou depois do prazo da reserva e uma das peças já tinha sido vendida.', 'A loja vai falar com você para combinar a troca da peça ou a devolução do dinheiro.'], linkPedido(p));
 export const pedidoEnviado = p => enviar(p.email, `Seu pedido ${p.codigo} foi enviado`, [p.rastreio ? `Código de rastreio: ${p.rastreio}` : 'Suas peças estão a caminho.'], linkPedido(p));
+export const pedidoEmSeparacao = p => enviar(p.email, `Estamos separando o pedido ${p.codigo}`, ['As suas peças estão sendo separadas e embaladas. Avisamos assim que elas saírem.'], linkPedido(p));
+export const pedidoEntregue = p => enviar(p.email, `Pedido ${p.codigo} entregue`, ['O pedido foi marcado como entregue. Se você não recebeu, fale com a loja.', 'Precisa trocar ou devolver? O pedido é feito na página da compra.'], linkPedido(p));
 export const pedidoCancelado = p => enviar(p.email, `Pedido ${p.codigo} cancelado`, [p.anterior === 'aguardando_pagamento'
   ? 'O pagamento não foi confirmado no prazo ou o pedido foi cancelado. Se ainda quiser as peças, é só refazer a compra.'
   : 'Seu pedido foi cancelado. Se você já pagou, a loja vai tratar do reembolso.'], linkPedido(p));

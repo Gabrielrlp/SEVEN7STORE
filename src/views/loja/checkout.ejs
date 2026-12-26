@@ -2,7 +2,14 @@
 <%- include('../parciais/passos', { passo: 1 }) %>
 <h1>Finalizar compra</h1>
 <%- include('../parciais/mensagem') %>
-<% if (!logado) { %><p class="suave">Já tem conta? <a href="/conta/entrar?voltar=/checkout">Entre</a> para usar seus endereços. Se preferir, compre sem cadastro.</p><% } %>
+<% if (!logado) { const volta = '?voltar=/checkout'; %>
+<p class="aviso"><%- icone('circle-info') %><span>Você está comprando sem conta, então <b>não vai conseguir acompanhar a entrega do pedido</b>. <a href="/conta/entrar<%= volta %>">Entre</a> ou <a href="/conta/cadastro<%= volta %>">crie uma conta</a>.</span></p>
+<dialog class="janela" data-aviso-conta aria-labelledby="aviso-conta-titulo"><%- icone('truck-fast') %><h2 id="aviso-conta-titulo">Comprar sem conta?</h2>
+  <p>Se você finalizar sem entrar em uma conta, não será possível acompanhar o processo de entrega do pedido nem receber os avisos de cada etapa.</p>
+  <p class="suave">Seu carrinho continua salvo se você entrar agora.</p>
+  <a class="btn btn-forte btn-bloco" href="/conta/entrar<%= volta %>">Entrar na minha conta</a><a class="btn btn-bloco" href="/conta/cadastro<%= volta %>">Criar conta</a>
+  <form method="dialog"><button class="btn-texto">Continuar sem conta</button></form></dialog>
+<% } %>
 <form class="duas-colunas" action="/checkout" method="post" data-checkout>
   <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="chave" value="<%= chave %>">
   <%# Enter no formulário atualiza o frete em vez de fechar a compra sem querer. %>
@@ -38,8 +45,8 @@
     <%- include('../parciais/totais') %>
     <input type="hidden" name="total" value="<%= totais.total %>">
     <% if (temPagamento) { %><button class="btn btn-forte btn-bloco" name="acao" value="confirmar"<% if (!frete) { %> disabled<% } %>><%- icone('lock') %>Confirmar e pagar</button>
-    <p class="dica">Ao confirmar, você concorda com as políticas de <a href="/politicas/trocas-e-devolucoes" target="_blank">trocas</a>, <a href="/politicas/frete" target="_blank">frete</a> e <a href="/politicas/privacidade" target="_blank">privacidade</a>.</p>
-    <% } else { %><p class="aviso">O pagamento pelo site ainda não está disponível.</p><a class="btn btn-zap btn-bloco" href="<%= zap(`Quero comprar:\n${itens.map(i => `${i.quantidade}x ${i.nome}, tamanho ${i.tamanho}, ${i.cor}`).join('\n')}`) %>"><%- icone('whatsapp') %>Finalizar pelo WhatsApp</a><% } %>
+    <p class="dica">Ao confirmar, você concorda com os <a href="/politicas/termos" target="_blank">termos de uso</a> e as políticas de <a href="/politicas/trocas-e-devolucoes" target="_blank">trocas</a>, <a href="/politicas/frete" target="_blank">frete</a> e <a href="/politicas/privacidade" target="_blank">privacidade</a>.</p>
+    <% } else { %><p class="aviso">O pagamento pelo site ainda não está disponível.</p><a class="btn btn-zap btn-bloco" href="<%= zap([`Quero comprar:`, ...itens.map(i => `- ${i.quantidade}x ${i.nome}, tamanho ${i.tamanho}, ${i.cor}: ${brl(i.preco_final * i.quantidade)}`), `Pagamento: ${FORMAS_PAGAMENTO[dados.forma]}`, frete && `Envio: ${frete.nome}, ${frete.prazo}, para o CEP ${cep.replace(/^(\d{5})/, '$1-')}`, `Total${frete ? ' com frete' : ''}: ${brl(totais.total)}`].filter(Boolean).join('\n')) %>"><%- icone('whatsapp') %>Finalizar pelo WhatsApp</a><% } %>
   </aside>
 </form>
 <%- include('../parciais/rodape') %>

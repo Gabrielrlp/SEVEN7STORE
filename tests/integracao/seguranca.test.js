@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { before } from 'node:test';
 import supertest from 'supertest';
-import { app, comprar, criarCliente, criarFrete, criarProduto, limpar, Navegador, q, SENHA, um } from '../apoio.js';
+import { app, comprar, Configuracao, criarCliente, criarFrete, criarProduto, limpar, Navegador, q, SENHA, um } from '../apoio.js';
 import { controle } from '../../src/middlewares/limites.js';
 import { enviados } from '../../src/services/email.js';
 import * as pedidos from '../../src/services/pedidos.js';
@@ -67,6 +67,30 @@ test('conta: cadastro, sessão nova ao entrar, senha errada e saída', async () 
   assert.ok(certo.headers['set-cookie'].some(c => c.startsWith('seven=')));
   const [sessao] = await q("SELECT id FROM sessoes WHERE area = 'loja' AND usuario_id IS NOT NULL");
   assert.match(sessao.id, /^[a-f0-9]{64}$/, 'o banco guarda só o hash da sessão');
+});
+
+test('termos: aceite no cadastro e na entrada, pedido de novo quando o texto muda', async () => {
+  for (const nome of ['termos', 'privacidade', 'frete', 'trocas-e-devolucoes']) {
+    const { status, text } = await supertest(app).get(`/politicas/${nome}`);
+    assert.equal(status, 200);
+    assert.ok(!/\{\w+\}|undefined/.test(text.split('<main')[1].split('</main')[0]), `${nome} sem campo solto`);
+  }
+  const dados = { nome: 'Bia Teste', email: 'bia@teste.com.br', telefone: '31988887777', senha: SENHA, confirmar: SENHA }, n = new Navegador();
+  await n.abrir('/conta/cadastro');
+  assert.equal((await n.enviar('/conta/cadastro', dados)).status, 422);
+  assert.equal((await n.enviar('/conta/cadastro', { ...dados, aceite: '1', novidades: '1' })).status, 302);
+  assert.ok(await um("SELECT id FROM novidades WHERE email = 'bia@teste.com.br'"), 'novidades só com a caixa marcada');
+  const { termos_versao: primeira } = await um("SELECT termos_versao FROM clientes WHERE email = 'bia@teste.com.br'");
+  assert.match(primeira, /^[a-f0-9]{12}$/);
+  await n.enviar('/conta/sair');
+
+  assert.ok(!(await n.abrir('/conta/entrar')).text.includes('name="aceite"'), 'quem já aceitou não vê a caixa');
+  await Configuracao.salvar({ politica_termos: '## Termos novos' });
+  assert.ok((await n.abrir('/conta/entrar')).text.includes('name="aceite"'));
+  assert.equal((await n.enviar('/conta/entrar', { email: dados.email, senha: SENHA })).status, 422);
+  assert.equal((await n.enviar('/conta/entrar', { email: dados.email, senha: SENHA, aceite: '1' })).status, 302);
+  assert.notEqual((await um("SELECT termos_versao FROM clientes WHERE email = 'bia@teste.com.br'")).termos_versao, primeira);
+  await Configuracao.salvar({ politica_termos: '' });
 });
 
 test('recuperação de senha: link de uso único, que derruba as sessões', async () => {

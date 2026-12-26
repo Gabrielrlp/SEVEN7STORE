@@ -109,16 +109,17 @@ export const RECURSOS = [
   },
   {
     chave: 'frete', titulo: 'Regras de frete', singular: 'regra de frete', permissao: 'frete.editar', tabela: 'frete_regras', ordenavel: true,
-    ajuda: 'Cada regra que atende o CEP do cliente vira uma opção de envio. O frete grátis geral e o Melhor Envio ficam em Configurações.',
+    ajuda: 'Cada regra que atende o CEP do cliente vira uma opção de envio. Com o Melhor Envio ligado em Configurações, os Correios vêm dele e daqui só aparecem as entregas feitas pela loja.',
     listar: () => q('SELECT * FROM frete_regras ORDER BY ordem, id'),
     colunas: [
-      { titulo: 'Nome', valor: l => l.nome, forte: () => true }, { titulo: 'Onde', valor: l => l.ufs?.replaceAll(',', ', ') || (l.cep_inicio ? `${cep(l.cep_inicio)} a ${cep(l.cep_fim)}` : 'Todo o Brasil') },
+      { titulo: 'Nome', valor: l => `${l.nome}${l.entrega_propria ? ' (entrega da loja)' : ''}`, forte: () => true }, { titulo: 'Onde', valor: l => l.ufs?.replaceAll(',', ', ') || (l.cep_inicio ? `${cep(l.cep_inicio)} a ${cep(l.cep_fim)}` : 'Todo o Brasil') },
       { titulo: 'Valor', valor: l => l.valor ? brl(l.valor) : 'Grátis' }, { titulo: 'Grátis acima de', valor: l => l.gratis_acima === null ? '' : brl(l.gratis_acima) }, { titulo: 'Prazo', valor: l => `${l.prazo_min} a ${l.prazo_max} dias úteis` }, situacao],
     campos: [
       { nome: 'nome', rotulo: 'Nome mostrado ao cliente', esquema: texto(80), dica: 'Por exemplo: Entrega padrão.' },
       { nome: 'ufs', rotulo: 'Estados', opcional: true, dica: 'Siglas separadas por vírgula, como SP,RJ. Vazio: todo o Brasil.',
         esquema: z.preprocess(v => String(v || '').toUpperCase().split(/[\s,;]+/).filter(Boolean), z.array(z.enum(UFS, 'Há uma sigla de estado errada.')).max(27)).transform(l => [...new Set(l)].join(',') || null) },
       { nome: 'cep_inicio', rotulo: 'CEP inicial', opcional: true, esquema: cepOpcional, classe: 'c2' }, { nome: 'cep_fim', rotulo: 'CEP final', opcional: true, esquema: cepOpcional, classe: 'c2' },
+      { nome: 'entrega_propria', rotulo: 'Entrega feita pela loja (entregador próprio, Uber ou 99)', tipo: 'marcar', esquema: marcado },
       { nome: 'peso_max_g', rotulo: 'Peso máximo (g)', opcional: true, esquema: inteiroOpcional(1, 100000), classe: 'c2' },
       { nome: 'valor', rotulo: 'Valor (R$)', esquema: dinheiro(0), formato: reais, classe: 'c2' }, { nome: 'valor_kg_extra', rotulo: 'Por kg extra (R$)', opcional: true, esquema: dinheiroOpcional, formato: v => v ? reais(v) : '', dica: 'Acima do primeiro quilo.', classe: 'c2' },
       { nome: 'gratis_acima', rotulo: 'Grátis acima de (R$)', opcional: true, esquema: dinheiroOpcional, formato: reais, classe: 'c2' },

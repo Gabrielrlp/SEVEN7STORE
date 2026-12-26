@@ -5,6 +5,7 @@ import * as Catalogo from '../../models/Catalogo.js';
 import * as Conteudo from '../../models/Conteudo.js';
 import * as Produto from '../../models/Produto.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
+import { textoLegal } from '../../services/textosLegais.js';
 import { blocosTexto } from '../../utils/formatos.js';
 import { email, linhaUnica, marcado, telefoneOpcional, texto, textoLongo, validar, z } from '../../utils/validacao.js';
 
@@ -33,12 +34,13 @@ export async function enviarContato(req, res) {
 }
 
 const POLITICAS = {
+  termos: ['Termos de uso', 'politica_termos'],
   privacidade: ['Política de privacidade', 'politica_privacidade'], frete: ['Política de frete', 'politica_frete'], 'trocas-e-devolucoes': ['Trocas e devoluções', 'politica_trocas']
 };
 export function politica(req, res) {
   if (!Object.hasOwn(POLITICAS, req.params.nome)) throw naoEncontrado();
   const [titulo, chave] = POLITICAS[req.params.nome];
-  res.render('loja/politica', { titulo, descricao: `${titulo} da Seven Store.`, nome: req.params.nome, blocos: blocosTexto(res.locals.cfg[chave]) });
+  res.render('loja/politica', { titulo, descricao: `${titulo} da Seven Store.`, nome: req.params.nome, blocos: blocosTexto(textoLegal(res.locals.cfg, chave, env.url.replace(/^https?:\/\//, ''))) });
 }
 
 export async function inscrever(req, res) {

@@ -27,7 +27,7 @@ export function aplicarRegras(regras, { cep, uf, pesoG, valorProdutos }) {
   ).map(r => {
     const extra = Math.max(Math.ceil((pesoG - 1000) / 1000), 0) * r.valor_kg_extra;
     const gratis = r.gratis_acima !== null && valorProdutos >= r.gratis_acima;
-    return { id: `regra-${r.id}`, nome: r.nome, valor: gratis ? 0 : r.valor + extra, prazo: prazo(r.prazo_min, r.prazo_max) };
+    return { id: `regra-${r.id}`, nome: r.nome, propria: Boolean(r.entrega_propria), valor: gratis ? 0 : r.valor + extra, prazo: prazo(r.prazo_min, r.prazo_max) };
   });
 }
 
@@ -66,20 +66,37 @@ export async function cotar({ cep, itens, cfg, desconto = 0 }) {
       log.warn({ erro: erro.message }, 'Cotação do Melhor Envio falhou; usando as regras do painel');
     }
   }
-  if (!opcoes.length) opcoes = aplicarRegras(await Frete.ativas(), { cep, uf, pesoG: p.peso_g, valorProdutos });
+  // Com o Melhor Envio respondendo, das regras do painel só ficam as entregas feitas pela própria loja.
+  const regras = (await Frete.ativas()).filter(r => !opcoes.length || r.entrega_propria);
+  opcoes.push(...aplicarRegras(regras, { cep, uf, pesoG: p.peso_g, valorProdutos }));
   opcoes.sort((a, b) => a.valor - b.valor);
   // O frete grátis da loja vale para a opção mais barata.
   if (opcoes.length && cfg.frete_gratis_acima > 0 && valorProdutos >= cfg.frete_gratis_acima) opcoes[0] = { ...opcoes[0], valor: 0 };
   return { uf, opcoes };
 }
 
-/** Endereço pelo ViaCEP, para preencher o formulário. Falha vira null: a pessoa digita. */
+const guardados = new Map();
+/** Nos testes, as respostas vêm daqui: nenhuma consulta sai para a internet. */
+export const cepsDeTeste = {};
+
+/** Endereço pelo ViaCEP, para preencher e conferir o formulário. Falha vira null: a pessoa digita. */
 export async function enderecoDoCep(cep) {
+  if (env.teste) return cepsDeTeste[cep] || null;
+  if (guardados.has(cep)) return guardados.get(cep);
   try {
     const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: AbortSignal.timeout(4000) });
     const d = r.ok ? await r.json() : null;
-    return d && !d.erro ? { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' } : null;
+    if (!d || d.erro) return null;
+    const endereco = { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' };
+    if (guardados.size >= 1000) guardados.clear();
+    guardados.set(cep, endereco);
+    return endereco;
   } catch {
     return null;
   }
+}
+/** O que o CEP informa vale mais do que o que veio do formulário, mesmo que alguém destrave os campos no navegador. */
+export async function comEnderecoDoCep(dados) {
+  const oficial = await enderecoDoCep(dados.cep) || {};
+  return { ...dados, ...Object.fromEntries(Object.entries(oficial).filter(([, v]) => v)) };
 }

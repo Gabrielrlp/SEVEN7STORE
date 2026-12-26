@@ -6,6 +6,7 @@ import * as Devolucao from '../../models/Devolucao.js';
 import * as Pagamento from '../../models/Pagamento.js';
 import * as Pedido from '../../models/Pedido.js';
 import * as Carrinho from '../../services/carrinho.js';
+import { comEnderecoDoCep } from '../../services/frete.js';
 import * as pagamentos from '../../services/pagamentos.js';
 import * as pedidos from '../../services/pedidos.js';
 import { iguais } from '../../utils/cripto.js';
@@ -60,7 +61,7 @@ export async function enviar(req, res) {
     if (avisos.length) throw new ErroNegocio(avisos.join(' '), { status: 409 });
     const frete = opcoes.find(o => o.id === d.frete);
     if (!frete) throw new ErroNegocio('Escolha um meio de envio para o seu CEP.', { campos: { frete: 'Escolha o envio.' } });
-    const { nome, telefone: tel, ...resto } = d;
+    const { nome, telefone: tel, ...resto } = await comEnderecoDoCep(d);
     const pedido = await pedidos.criarDoSite({
       linhas: Carrinho.linhas(req), comprador: { nome, email: d.email, telefone: tel }, endereco: Endereco.parse(resto), forma: d.forma,
       cupomCodigo: req.session.cupom, frete, clienteId: req.session.clienteId || null, chaveEnvio: d.chave, totalVisto: d.total, cfg
@@ -106,6 +107,8 @@ export async function pedido(req, res) {
     titulo: `Pedido ${p.codigo}`, semIndexar: true, p, itens, historico, devolucoes, cobranca,
     recusado: p.status === 'aguardando_pagamento' && cobrancas.some(c => c.status === 'rejected'),
     qr: pix ? await QRCode.toDataURL(pix, { margin: 1, width: 280 }) : null,
+    // Quem comprou sem conta vê a compra e o pagamento. As etapas da entrega são da conta do cliente.
+    acompanha: Boolean(p.cliente_id) || p.origem !== 'site',
     simulado: cobranca?.provedor === 'simulado', temPagamento: Boolean(pagamentos.provedor()),
     devolviveis: ['enviado', 'entregue'].includes(p.status) ? itens.map(i => ({ ...i, livre: i.quantidade - Number(usadas.find(u => u.id === i.id)?.n || 0) })).filter(i => i.livre > 0) : []
   });
@@ -127,6 +130,13 @@ export async function pagar(req, res) {
 export async function cancelar(req, res) {
   await pedidos.cancelarPeloCliente(req.pedido.id);
   avisarNaProxima(req, 'Pedido cancelado. Nada será cobrado.');
+  res.redirect(`/pedido/${req.pedido.codigo}`);
+}
+
+/** Guarda na conta um pedido feito sem entrar. Só quem já tem acesso ao pedido chega aqui, e um pedido com dono não muda. */
+export async function vincular(req, res) {
+  if (!req.session.clienteId) return res.redirect(`/conta/entrar?voltar=/pedido/${req.pedido.codigo}`);
+  if (await Pedido.vincular(req.pedido.id, req.session.clienteId)) avisarNaProxima(req, 'Pedido guardado na sua conta. Os avisos da entrega chegam por aqui e por e-mail.');
   res.redirect(`/pedido/${req.pedido.codigo}`);
 }
 

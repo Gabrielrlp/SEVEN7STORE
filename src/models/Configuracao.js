@@ -13,7 +13,7 @@ export const PADRAO = {
   frete_gratis_acima: 0,
   melhor_envio_ativo: false,
   prazo_troca_dias: null,
-  politica_privacidade: '', politica_frete: '', politica_trocas: ''
+  politica_termos: '', politica_privacidade: '', politica_frete: '', politica_trocas: ''
 };
 
 const VALIDADE = 15_000;
@@ -39,7 +39,6 @@ export const esquecer = () => { guardado = null; };
 
 const OBRIGATORIOS = {
   whatsapp: 'WhatsApp', email: 'E-mail', endereco: 'Endereço', horario: 'Horário de atendimento', cnpj: 'CNPJ',
-  instagram: 'Instagram', tiktok: 'TikTok', cep_origem: 'CEP de origem do frete',
-  politica_privacidade: 'Política de privacidade', politica_frete: 'Política de frete', politica_trocas: 'Política de trocas e devoluções'
+  instagram: 'Instagram', tiktok: 'TikTok', cep_origem: 'CEP de origem do frete'
 };
 export const pendencias = cfg => Object.entries(OBRIGATORIOS).filter(([chave]) => !cfg[chave]).map(([, nome]) => nome);

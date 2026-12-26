@@ -4,6 +4,7 @@ import path from 'node:path';
 import { env } from '../config/env.js';
 import * as Catalogo from '../models/Catalogo.js';
 import * as Configuracao from '../models/Configuracao.js';
+import * as Pedido from '../models/Pedido.js';
 import * as Produto from '../models/Produto.js';
 import * as imagens from '../services/imagens.js';
 import { provedor } from '../services/pagamentos.js';
@@ -69,6 +70,7 @@ export async function locaisLoja(req, res, next) {
     pagamentoOnline: Boolean(provedor()),
     menu: await Catalogo.menu(),
     logado: Boolean(req.session.clienteId),
+    avisosNovos: req.session.clienteId ? await Pedido.avisosNovos(req.session.clienteId) : 0,
     qtdCarrinho: carrinho.reduce((s, i) => s + i.quantidade, 0),
     zap: texto => linkWhatsapp(cfg, texto),
     caminho: req.path,

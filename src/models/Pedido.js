@@ -20,7 +20,7 @@ const gerarCodigo = () => Array.from({ length: 8 }, () => LETRAS[randomInt(LETRA
 
 const CAMPOS = ['chave_envio', 'origem', 'status', 'cliente_id', 'funcionario_id', 'nome', 'email', 'telefone', 'cep', 'rua', 'numero', 'complemento',
   'bairro', 'cidade', 'uf', 'subtotal', 'desconto_cupom', 'desconto_pix', 'desconto_manual', 'frete', 'total', 'cupom_id', 'cupom_codigo',
-  'forma_pagamento', 'frete_servico', 'frete_prazo', 'observacao', 'reservado_ate', 'pago_em'];
+  'forma_pagamento', 'frete_servico', 'frete_prazo', 'entrega_propria', 'observacao', 'reservado_ate', 'pago_em'];
 
 export async function inserir(dados, itens) {
   const campos = CAMPOS.filter(c => dados[c] !== undefined);
@@ -51,6 +51,13 @@ export async function atualizar(id, dados) {
   if (campos.length) await q(`UPDATE pedidos SET ${campos.map(c => `${c} = ?`).join(', ')} WHERE id = ?`, [...campos.map(c => dados[c]), id]);
 }
 export const marcarReposto = (itemId, quantidade) => q('UPDATE pedido_itens SET em_estoque = em_estoque + ? WHERE id = ?', [quantidade, itemId]);
+
+export const vincular = async (id, clienteId) => (await q("UPDATE pedidos SET cliente_id = ? WHERE id = ? AND cliente_id IS NULL AND origem = 'site'", [clienteId, id])).affectedRows === 1;
+
+// O que a própria pessoa fez (criar e cancelar o pedido) não vira aviso para ela.
+const AVISOS = "FROM pedido_historico h JOIN pedidos p ON p.id = h.pedido_id WHERE p.cliente_id = ? AND h.autor NOT IN ('Site', 'Cliente')";
+export const avisos = clienteId => q(`SELECT h.id, h.status, h.nota, h.autor, h.criado_em, p.codigo, p.rastreio ${AVISOS} ORDER BY h.id DESC LIMIT 60`, [clienteId]);
+export const avisosNovos = async clienteId => (await um(`SELECT COUNT(*) AS n ${AVISOS} AND h.id > (SELECT avisos_vistos_ate FROM clientes WHERE id = p.cliente_id)`, [clienteId])).n;
 
 export const vencidos = () => q(`SELECT id FROM pedidos WHERE status = 'aguardando_pagamento' AND reservado_ate IS NOT NULL AND reservado_ate < UTC_TIMESTAMP() LIMIT 100`);
 

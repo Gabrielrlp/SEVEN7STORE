@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { before } from 'node:test';
 import sharp from 'sharp';
 import supertest from 'supertest';
-import { app, comprar, criarFrete, criarFuncionario, criarProduto, entrarNoPainel, Funcionario, limpar, Navegador, q, saldo, SENHA, um } from '../apoio.js';
+import { app, comprar, criarCliente, criarFrete, criarFuncionario, criarProduto, entrarNoPainel, Funcionario, limpar, Navegador, q, saldo, SENHA, um } from '../apoio.js';
 import rotas from '../../src/routes/admin.js';
 import { codigoDoPasso, passoAtual } from '../../src/utils/totp.js';
 import { enviados } from '../../src/services/email.js';
@@ -201,7 +201,7 @@ test('venda manual baixa o estoque, registra o vendedor e só dá desconto quem 
 });
 
 test('pedido do site: envio com rastreio, reembolso só com permissão e uma vez por saldo', async () => {
-  const cliente = new Navegador(), { pedido, codigo } = await comprar(cliente, produto, { forma: 'credito' });
+  const cliente = await criarCliente(), { pedido, codigo } = await comprar(cliente, produto, { forma: 'credito' });
   await cliente.enviar(`/pedido/${codigo}/simular`, { resultado: 'aprovar' });
   const url = `/admin/pedidos/${pedido.id}`, n = nav.Vendedor;
   await n.abrir(url);

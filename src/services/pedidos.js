@@ -59,7 +59,7 @@ export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCod
 
     const novo = await Pedido.inserir({
       ...comprador, ...endereco, ...totais, chave_envio: chaveEnvio, origem: 'site', cliente_id: clienteId, forma_pagamento: forma,
-      cupom_id: cupom?.id, cupom_codigo: cupom?.codigo, frete_servico: frete.nome, frete_prazo: frete.prazo,
+      cupom_id: cupom?.id, cupom_codigo: cupom?.codigo, frete_servico: frete.nome, frete_prazo: frete.prazo, entrega_propria: frete.propria ? 1 : 0,
       reservado_ate: new Date(Date.now() + cfg.minutos_reserva * 60_000)
     }, itens);
     if (cupom) await Cupom.usar(cupom.id);
@@ -128,7 +128,9 @@ export async function mudarStatus(pedidoId, novo, { autor, funcionarioId = null,
   });
   if (novo === 'cancelado') await pagamentos.cancelarAbertos(pedidoId);
   if (novo === 'pago') avisar('pagamentoConfirmado', pedido);
-  if (novo === 'enviado') avisar('pedidoEnviado', pedido);
+  // As etapas da entrega são avisadas a quem comprou pela conta. Nas vendas da equipe, a todos.
+  const etapa = { em_separacao: 'pedidoEmSeparacao', enviado: 'pedidoEnviado', entregue: 'pedidoEntregue' }[novo];
+  if (etapa && (pedido.cliente_id || pedido.origem !== 'site')) avisar(etapa, pedido);
   if (novo === 'cancelado') avisar('pedidoCancelado', pedido);
   return pedido;
 }

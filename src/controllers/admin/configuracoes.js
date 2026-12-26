@@ -2,6 +2,7 @@ import { env } from '../../config/env.js';
 import { avisarNaProxima } from '../../middlewares/locais.js';
 import * as Configuracao from '../../models/Configuracao.js';
 import { auditar } from '../../services/auditoria.js';
+import { MODELOS } from '../../services/textosLegais.js';
 import { ErroNegocio } from '../../utils/erros.js';
 import { digitos, reais } from '../../utils/formatos.js';
 import { dinheiroOpcional, httpsOpcional, inteiro, inteiroOpcional, linhaUnica, marcado, textoLongoOpcional, textoOpcional, validar, z } from '../../utils/validacao.js';
@@ -30,13 +31,13 @@ const SECOES = {
   }),
   pagamento: z.object({ pix_percentual: inteiro(0, 50), parcelas: inteiro(1, 12), minutos_reserva: inteiro(30, 1440) }),
   frete: z.object({ cep_origem: z.preprocess(digitos, z.string().regex(/^(\d{8})?$/, 'O CEP tem 8 números.')), frete_gratis_acima: dinheiroOpcional.transform(v => v || 0), melhor_envio_ativo: marcado }),
-  politicas: z.object({ prazo_troca_dias: inteiroOpcional(1, 365), politica_privacidade: vazio(textoLongoOpcional(30000)), politica_frete: vazio(textoLongoOpcional(30000)), politica_trocas: vazio(textoLongoOpcional(30000)) })
+  politicas: z.object({ prazo_troca_dias: inteiroOpcional(1, 365), politica_termos: vazio(textoLongoOpcional(30000)), politica_privacidade: vazio(textoLongoOpcional(30000)), politica_frete: vazio(textoLongoOpcional(30000)), politica_trocas: vazio(textoLongoOpcional(30000)) })
 };
 
 async function mostrar(res, { secao = 'loja', dados = {}, erros = {}, mensagem = null } = {}) {
   const cfg = await Configuracao.carregar();
   res.render('admin/configuracoes', {
-    titulo: 'Configurações', secao, erros, mensagem, dados: { ...cfg, frete_gratis_acima: cfg.frete_gratis_acima ? reais(cfg.frete_gratis_acima) : '', ...dados },
+    titulo: 'Configurações', secao, erros, mensagem, dados: { ...cfg, ...Object.fromEntries(Object.entries(MODELOS).map(([k, v]) => [k, cfg[k] || v])), frete_gratis_acima: cfg.frete_gratis_acima ? reais(cfg.frete_gratis_acima) : '', ...dados },
     integracoes: { mercadoPago: Boolean(env.mercadoPago.token), melhorEnvio: Boolean(env.melhorEnvio.token), email: Boolean(env.smtp.host) }
   });
 }
@@ -47,6 +48,8 @@ export async function salvar(req, res) {
   if (!Object.hasOwn(SECOES, secao)) throw new ErroNegocio('Seção inexistente.', { status: 404 });
   try {
     const d = validar(SECOES[secao], req.body);
+    // Texto igual ao modelo não é gravado: assim ele continua acompanhando as melhorias do modelo.
+    for (const chave of Object.keys(MODELOS)) if (d[chave] === MODELOS[chave]) d[chave] = '';
     const antes = await Configuracao.carregar();
     await Configuracao.salvar(d);
     await auditar(req, 'editou', 'configurações', secao, antes, d);

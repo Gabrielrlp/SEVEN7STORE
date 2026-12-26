@@ -43,9 +43,11 @@ r.get('/pedido/:codigo', limites.consulta, checkout.pedido);
 r.get('/pedido/:codigo/status', checkout.carregarPedido, checkout.status);
 r.post('/pedido/:codigo/pagar', limites.checkout, checkout.carregarPedido, checkout.pagar);
 r.post('/pedido/:codigo/cancelar', limites.checkout, checkout.carregarPedido, checkout.cancelar);
+r.post('/pedido/:codigo/vincular', limites.checkout, checkout.carregarPedido, checkout.vincular);
 r.post('/pedido/:codigo/simular', checkout.carregarPedido, checkout.simular);
 r.post('/pedido/:codigo/devolucao', limites.formulario, checkout.carregarPedido, checkout.solicitarDevolucao);
 
+r.use('/conta/entrar', conta.pedirAceite);
 r.get('/conta/entrar', conta.telaEntrar);
 r.post('/conta/entrar', limites.entrar, conta.entrar);
 r.get('/conta/cadastro', conta.telaCadastro);
@@ -58,6 +60,7 @@ r.post('/conta/sair', conta.sair);
 
 r.use('/conta', exigirCliente);
 r.get('/conta', conta.inicio);
+r.get('/conta/avisos', conta.avisos);
 r.get('/conta/dados', conta.telaDados);
 r.post('/conta/dados', conta.salvarDados);
 r.get('/conta/confirmar-email', limites.consulta, conta.confirmarEmail);

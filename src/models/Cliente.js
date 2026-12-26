@@ -3,12 +3,15 @@ import { paginar, q, transacao, um } from '../config/db.js';
 export const porId = id => um('SELECT * FROM clientes WHERE id = ? AND ativo = 1', [id]);
 export const porEmail = email => um('SELECT * FROM clientes WHERE email = ? AND ativo = 1', [email]);
 
-export async function criar({ nome, email, telefone, senhaHash }) {
-  const { insertId } = await q('INSERT INTO clientes (nome, email, telefone, senha_hash, aceite_politica_em) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())', [nome, email, telefone, senhaHash]);
+export async function criar({ nome, email, telefone, senhaHash, termosVersao }) {
+  const { insertId } = await q('INSERT INTO clientes (nome, email, telefone, senha_hash, aceite_politica_em, termos_versao, avisos_vistos_ate) SELECT ?, ?, ?, ?, UTC_TIMESTAMP(), ?, COALESCE(MAX(id), 0) FROM pedido_historico', [nome, email, telefone, senhaHash, termosVersao]);
   return insertId;
 }
+export const aceitarTermos = (id, versao) => q('UPDATE clientes SET aceite_politica_em = UTC_TIMESTAMP(), termos_versao = ? WHERE id = ?', [versao, id]);
 export const atualizar = (id, { nome, telefone }) => q('UPDATE clientes SET nome = ?, telefone = ? WHERE id = ?', [nome, telefone, id]);
 export const definirSenha = (id, hash) => q('UPDATE clientes SET senha_hash = ? WHERE id = ?', [hash, id]);
+
+export const marcarAvisosVistos = (id, ate) => q('UPDATE clientes SET avisos_vistos_ate = GREATEST(avisos_vistos_ate, ?) WHERE id = ?', [ate, id]);
 
 export const confirmarEmail = id => q('UPDATE clientes SET email_confirmado_em = COALESCE(email_confirmado_em, UTC_TIMESTAMP()) WHERE id = ?', [id]);
 /** Conta de quem provou ser dono do e-mail. Só ela recebe o que está ligado apenas ao endereço. */
@@ -29,7 +32,7 @@ export const removerEndereco = (clienteId, id) => q('DELETE FROM enderecos WHERE
 
 /** Tudo o que a loja guarda sobre a pessoa (LGPD, art. 18). */
 export async function exportar(id) {
-  const cliente = await um('SELECT nome, email, email_confirmado_em, telefone, aceite_politica_em, criado_em FROM clientes WHERE id = ?', [id]);
+  const cliente = await um('SELECT nome, email, email_confirmado_em, telefone, aceite_politica_em, termos_versao, criado_em FROM clientes WHERE id = ?', [id]);
   const confirmado = cliente.email_confirmado_em ? cliente.email : null;
   const [enderecosCliente, pedidos, itens, avaliacoes, novidades, mensagens] = await Promise.all([
     q('SELECT apelido, cep, rua, numero, complemento, bairro, cidade, uf FROM enderecos WHERE cliente_id = ?', [id]),

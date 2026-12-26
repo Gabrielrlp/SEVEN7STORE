@@ -28,7 +28,7 @@ export const cabecalhos = [
 ];
 
 const COOKIE = env.producao ? '__Host-seven-csrf' : 'seven-csrf';
-const lerCookie = (req, nome) => (req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(`${nome}=`))?.slice(nome.length + 1);
+export const lerCookie = (req, nome) => (req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(`${nome}=`))?.slice(nome.length + 1);
 
 /**
  * CSRF em duas camadas: a origem da requisição precisa ser o próprio site, e o formulário precisa trazer um token

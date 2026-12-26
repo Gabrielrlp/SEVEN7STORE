@@ -32,7 +32,7 @@
       <input name="q" type="search" value="<%= busca %>" placeholder="O que você procura?" aria-label="Buscar produtos" maxlength="80" required>
       <button aria-label="Buscar"><%- icone('magnifying-glass') %></button>
     </form>
-    <a class="acao" href="/conta"><%- icone('user') %><span><%= logado ? 'Minha conta' : 'Entrar' %></span></a>
+    <a class="acao" href="<%= avisosNovos ? '/conta/avisos' : '/conta' %>"<% if (avisosNovos) { %> aria-label="Minha conta, <%= avisosNovos %> <%= avisosNovos === 1 ? 'aviso novo' : 'avisos novos' %>"<% } %>><%- icone('user') %><span><%= logado ? 'Minha conta' : 'Entrar' %></span><% if (avisosNovos) { %><b><%= avisosNovos %></b><% } %></a>
     <a class="acao" href="/carrinho" aria-label="Carrinho, <%= qtdCarrinho %> <%= qtdCarrinho === 1 ? 'item' : 'itens' %>"><%- icone('bag-shopping') %><span>Carrinho</span><b data-qtd-carrinho><%= qtdCarrinho %></b></a>
   </div>
   <div class="barra largura">

@@ -1,11 +1,15 @@
 import { encerrarSessao, renovarSessao } from '../../config/sessao.js';
+import { env } from '../../config/env.js';
 import { avisarNaProxima } from '../../middlewares/locais.js';
+import { lerCookie } from '../../middlewares/seguranca.js';
 import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Cliente from '../../models/Cliente.js';
+import * as Conteudo from '../../models/Conteudo.js';
 import * as Pedido from '../../models/Pedido.js';
 import * as Sessao from '../../models/Sessao.js';
 import * as Token from '../../models/Token.js';
 import * as emailServico from '../../services/email.js';
+import { versaoTermos } from '../../services/textosLegais.js';
 import { conferirSenha, hashSenha, sha256 } from '../../utils/cripto.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { caminhoInterno, email, id, inteiro, marcado, senhaInformada, senhaNova, telefone, texto, textoLongo, validar, z } from '../../utils/validacao.js';
@@ -26,13 +30,31 @@ const iniciar = (req, clienteId) => {
   return renovarSessao(req, { clienteId, carrinho, cupom, cep, freteId, pedidos });
 };
 
+// O navegador lembra qual versão dos termos foi aceita, para não pedir de novo a cada entrada.
+const COOKIE_TERMOS = env.producao ? '__Host-seven-termos' : 'seven-termos';
+const lembrarAceite = (res, versao) => res.cookie(COOKIE_TERMOS, versao, { httpOnly: true, secure: env.producao, sameSite: 'lax', path: '/', maxAge: 365 * 864e5 });
+export function pedirAceite(req, res, next) {
+  res.locals.pedirAceite = lerCookie(req, COOKIE_TERMOS) !== versaoTermos(res.locals.cfg);
+  next();
+}
+
 export const telaEntrar = tela('loja/conta/entrar', 'Entrar');
 export async function entrar(req, res) {
   try {
     const d = validar(z.object({ email, senha: senhaInformada }), req.body);
     const cliente = await Cliente.porEmail(d.email);
     if (!await conferirSenha(cliente?.senha_hash, d.senha)) throw new ErroNegocio('E-mail ou senha incorretos.', { status: 401 });
+    const versao = versaoTermos(res.locals.cfg);
+    // Só depois da senha certa: o aviso não conta a ninguém se um e-mail tem cadastro.
+    if (cliente.termos_versao !== versao) {
+      if (!marcado.parse(req.body.aceite)) {
+        res.locals.pedirAceite = true;
+        throw new ErroNegocio('Para entrar, aceite os termos de uso e a política de privacidade.', { campos: { aceite: 'Marque para continuar.' } });
+      }
+      await Cliente.aceitarTermos(cliente.id, versao);
+    }
     await iniciar(req, cliente.id);
+    lembrarAceite(res, versao);
     res.redirect(caminhoInterno(req.body.voltar, '/conta'));
   } catch (erro) { comErros('loja/conta/entrar', { titulo: 'Entrar' })(req, res, erro); }
 }
@@ -45,16 +67,18 @@ const enviarConfirmacao = async (clienteId, para) => emailServico.confirmarEmail
 export const telaCadastro = tela('loja/conta/cadastro', 'Criar conta');
 export async function cadastrar(req, res) {
   try {
-    const d = validar(z.object({ nome: texto(120, 3), email, telefone, ...Senhas, aceite: marcado.refine(Boolean, 'É preciso aceitar a política de privacidade.') }).refine(...conferemSenhas), req.body);
-    const senhaHash = await hashSenha(d.senha);
+    const d = validar(z.object({ nome: texto(120, 3), email, telefone, ...Senhas, aceite: marcado.refine(Boolean, 'É preciso aceitar os termos de uso e a política de privacidade.'), novidades: marcado }).refine(...conferemSenhas), req.body);
+    const senhaHash = await hashSenha(d.senha), termosVersao = versaoTermos(res.locals.cfg);
     let clienteId;
     try {
-      clienteId = await Cliente.criar({ ...d, senhaHash });
+      clienteId = await Cliente.criar({ ...d, senhaHash, termosVersao });
     } catch (erro) {
       if (erro.code === 'ER_DUP_ENTRY') throw new ErroNegocio('Não foi possível criar a conta com esse e-mail. Se você já tem cadastro, entre ou recupere a senha.', { status: 409 });
       throw erro;
     }
     await iniciar(req, clienteId);
+    lembrarAceite(res, termosVersao);
+    if (d.novidades) await Conteudo.inscrever({ nome: d.nome, whatsapp: d.telefone, email: d.email });
     enviarConfirmacao(clienteId, d.email).catch(emailServico.registrarFalha);
     avisarNaProxima(req, 'Conta criada. Boas-vindas à Seven Store.');
     res.redirect(caminhoInterno(req.body.voltar, '/conta'));
@@ -99,6 +123,14 @@ export async function sair(req, res) {
 export async function inicio(req, res) {
   const [pedidos, avaliar] = await Promise.all([Pedido.doCliente(req.cliente.id), Avaliacao.pendentesDoCliente(req.cliente.id)]);
   res.render('loja/conta/inicio', { titulo: 'Minha conta', semIndexar: true, pedidos, avaliar });
+}
+
+export async function avisos(req, res) {
+  const lista = await Pedido.avisos(req.cliente.id);
+  const vistoAte = req.cliente.avisos_vistos_ate;
+  if (lista[0]?.id > vistoAte) await Cliente.marcarAvisosVistos(req.cliente.id, lista[0].id);
+  res.locals.avisosNovos = 0;
+  res.render('loja/conta/avisos', { titulo: 'Avisos', semIndexar: true, lista, vistoAte });
 }
 
 const dadosTela = { titulo: 'Meus dados' };

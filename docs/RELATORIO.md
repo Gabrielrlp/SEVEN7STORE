@@ -29,6 +29,8 @@ Também foi feito, porque era preciso para os itens acima:
 - Situação “Agendado” e “Encerrado” em banners, cupons e promoções.
 - Botão para remover os dados pessoais de quem comprou sem conta, quando a pessoa pedir.
 
+As regras de negócio e os requisitos, numerados, estão em [REQUISITOS.md](REQUISITOS.md).
+
 ## Como ficam algumas regras
 
 - **Quem compra sem conta** vê o pagamento e o resumo, e recebe os e-mails de pedido feito e pago. Não vê as etapas da entrega nem o rastreio, e não recebe os avisos delas. Depois, pode criar uma conta e guardar o pedido nela.

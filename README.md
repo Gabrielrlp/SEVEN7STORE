@@ -9,6 +9,7 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 | --- | --- |
 | [Rodar no VS Code](docs/RODAR-NO-VSCODE.md) | Quem vai abrir a loja no próprio computador |
 | [Guia do painel](docs/PAINEL.md) | Quem cuida da loja no dia a dia |
+| [Regras e requisitos](docs/REQUISITOS.md) | Quem quer a lista numerada de regras, requisitos funcionais e não funcionais |
 | [Regras de negócio](docs/REGRAS.md) | Quem precisa saber como o sistema decide |
 | [Modelo do banco](docs/BANCO.md) | Quem mexe no código |
 | [Como testar](docs/TESTAR.md) | Quem vai conferir a loja, passo a passo |

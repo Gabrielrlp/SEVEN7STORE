@@ -64,7 +64,7 @@ export const RECURSOS = [
     colunas: [{ titulo: 'Imagem', imagem: l => l.imagem, valor: () => '' }, { titulo: 'Título', valor: l => l.titulo, forte: () => true }, { titulo: 'Link', valor: l => l.link }, { titulo: 'Período', valor: periodo }, situacao],
     arquivos: [
       { nome: 'imagem', tipo: 'banner', rotulo: 'Imagem para computador', dica: '1920 x 720 pixels, JPG, PNG ou WebP, até 8 MB.', obrigatorio: true },
-      { nome: 'imagem_celular', tipo: 'bannerCelular', rotulo: 'Imagem para celular', dica: '900 x 1125 pixels. Sem ela, o celular recorta a imagem de computador.' }],
+      { nome: 'imagem_celular', tipo: 'bannerCelular', rotulo: 'Imagem para celular', dica: '1080 x 720 pixels (mais larga do que alta). Sem ela, o celular recorta a imagem de computador.' }],
     campos: [
       { nome: 'titulo', rotulo: 'Título', esquema: texto(120), dica: 'Lido por quem usa leitor de tela. Descreva o que está escrito na imagem.' },
       { nome: 'link', rotulo: 'Ao clicar, abre', esquema: linkSeguro, padrao: '/produtos', dica: 'Um caminho do site, como /lancamentos, ou um endereço https://.' }, ...inicioFim, ativo],

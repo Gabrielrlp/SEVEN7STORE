@@ -45,7 +45,10 @@ try {
   await migrar();
   const { pool, um } = await import('../src/config/db.js');
   if (await um('SELECT id FROM produtos LIMIT 1')) {
-    console.log('Já existem produtos cadastrados: os exemplos não foram instalados.');
+    console.log('Já existem produtos cadastrados: eles foram mantidos.');
+    const { atualizarBannersDeExemplo } = await import('./banners-exemplo.js');
+    const n = await atualizarBannersDeExemplo();
+    if (n) console.log(`${n} banners de exemplo receberam a nova imagem de celular.`);
     await pool.end();
   } else await import('./exemplos.js');
   console.log('\nTudo pronto. Agora rode: npm run admin:criar e, depois, npm run dev');

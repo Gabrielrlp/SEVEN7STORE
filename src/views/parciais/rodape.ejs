@@ -7,6 +7,8 @@
         <p class="social">
           <a href="<%= cfg.instagram || '/contato' %>" <% if (cfg.instagram) { %>target="_blank" rel="noopener"<% } %> aria-label="Instagram"><%- icone('instagram') %></a>
           <a href="<%= cfg.tiktok || '/contato' %>" <% if (cfg.tiktok) { %>target="_blank" rel="noopener"<% } %> aria-label="TikTok"><%- icone('tiktok') %></a>
+          <a href="<%= zap('Olá! Vim pelo site da Seven Store.') %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %> aria-label="WhatsApp"><%- icone('whatsapp') %></a>
+          <a href="<%= cfg.email ? `mailto:${cfg.email}` : '/contato' %>" aria-label="E-mail"><%- icone('envelope') %></a>
         </p>
       </div>
       <form action="/novidades" method="post" data-novidades>
@@ -16,7 +18,7 @@
         <p class="isca" aria-hidden="true"><label>Não preencha <input name="site" tabindex="-1" autocomplete="off"></label></p>
         <div class="novidades-campos">
           <input name="nome" placeholder="Seu nome" aria-label="Nome" autocomplete="name" maxlength="120" required>
-          <input name="whatsapp" type="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp" autocomplete="tel" maxlength="20">
+          <input name="whatsapp" type="tel" placeholder="Seu WhatsApp" aria-label="WhatsApp com DDD" autocomplete="tel" maxlength="20">
           <input name="email" type="email" placeholder="Seu melhor e-mail" aria-label="E-mail" autocomplete="email" maxlength="190" required>
           <button><%- icone('paper-plane') %>Cadastrar</button>
         </div>
@@ -43,7 +45,7 @@
       </ul>
     </div>
   </div>
-  <p class="direitos largura">© <%= new Date().getFullYear() %> <%= cfg.razao_social || 'Seven Store' %>. CNPJ: <%= cfg.cnpj || 'a preencher' %>. Todos os direitos reservados.</p>
+  <div class="direitos largura"><p>© <%= new Date().getFullYear() %> <%= cfg.razao_social || 'Seven Store' %>. CNPJ: <%= cfg.cnpj || 'a preencher' %>. Todos os direitos reservados.</p><p class="feito-por">Site feito pela <b>NEX<i>7</i> STEP</b></p></div>
 </footer>
 <a class="zap-flutuante" href="<%= zap('Olá! Vim pelo site da Seven Store.') %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %> aria-label="Falar com a loja pelo WhatsApp"><%- icone('whatsapp') %></a>
 </body>

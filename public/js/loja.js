@@ -34,30 +34,66 @@ $$('[data-auto]').forEach(form => {
   form.addEventListener('change', () => { clearTimeout(espera); espera = setTimeout(() => form.requestSubmit(), 450); });
 });
 
+// Faixas que rolam na horizontal: o dedo já arrasta; aqui o mouse passa a arrastar também.
+const seletorFaixas = '[data-arrastar],.atalhos,.colecoes ul,.pilulas,.abas,.trilho';
+const suave = calmo ? 'auto' : 'smooth';
+document.addEventListener('pointerdown', e => {
+  const faixa = e.pointerType === 'mouse' && e.button === 0 && e.target.closest(seletorFaixas);
+  if (!faixa || faixa.scrollWidth <= faixa.clientWidth) return;
+  const x0 = e.clientX, inicio = faixa.scrollLeft;
+  let moveu = false;
+  const mover = m => {
+    if (!moveu && Math.abs(m.clientX - x0) < 6) return;
+    moveu = true;
+    faixa.classList.add('arrastando');
+    faixa.scrollLeft = inicio - (m.clientX - x0);
+  };
+  const soltar = () => {
+    removeEventListener('pointermove', mover);
+    if (!moveu) return;
+    // O clique que vem logo depois de arrastar não abre o link.
+    addEventListener('click', c => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
+    setTimeout(() => faixa.classList.remove('arrastando'));
+  };
+  addEventListener('pointermove', mover);
+  addEventListener('pointerup', soltar, { once: true });
+});
+document.addEventListener('dragstart', e => { if (e.target.closest(seletorFaixas)) e.preventDefault(); });
+// O item da página atual fica à vista na barra do topo.
+const aqui = $('.atalhos [aria-current]');
+if (aqui) aqui.parentElement.scrollLeft = aqui.offsetLeft - aqui.parentElement.offsetLeft - 20;
+
+// Celular: o topo sai ao descer a página e volta ao subir, para sobrar espaço para os produtos.
+const topo = $('.topo');
+let ultimoY = scrollY;
+addEventListener('scroll', () => {
+  const y = scrollY, menuAberto = menu.open || topo.contains(document.activeElement);
+  if (Math.abs(y - ultimoY) < 8) return;
+  topo.classList.toggle('recolhido', y > ultimoY && y > 240 && !menuAberto);
+  ultimoY = y;
+}, { passive: true });
+
 // Carrossel da página inicial
 const carrossel = $('[data-carrossel]');
 if (carrossel) {
-  const slides = $$('.slide', carrossel), pontos = $$('[data-slide]', carrossel);
+  const faixa = $('.slides', carrossel), slides = $$('.slide', faixa), pontos = $$('[data-slide]', carrossel);
+  const posicao = n => slides[n].offsetLeft - (faixa.clientWidth - slides[n].offsetWidth) / 2;
   let atual = 0, pausado = false;
-  const mostrar = n => {
-    atual = (n + slides.length) % slides.length;
-    slides.forEach((s, i) => { s.classList.toggle('ativo', i === atual); s.tabIndex = i === atual ? 0 : -1; s.setAttribute('aria-hidden', String(i !== atual)); });
+  const mostrar = n => faixa.scrollTo({ left: posicao((n + slides.length) % slides.length), behavior: suave });
+  faixa.addEventListener('scroll', () => {
+    const meio = faixa.scrollLeft + faixa.clientWidth / 2;
+    const perto = slides.reduce((m, s, i) => Math.abs(s.offsetLeft + s.offsetWidth / 2 - meio) < Math.abs(slides[m].offsetLeft + slides[m].offsetWidth / 2 - meio) ? i : m, 0);
+    if (perto === atual) return;
+    atual = perto;
     pontos.forEach((p, i) => i === atual ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current'));
-  };
+  }, { passive: true });
   carrossel.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) mostrar(b.dataset.mover ? atual + Number(b.dataset.mover) : Number(b.dataset.slide));
   });
-  ['pointerenter', 'focusin'].forEach(ev => carrossel.addEventListener(ev, () => { pausado = true; }));
-  ['pointerleave', 'focusout'].forEach(ev => carrossel.addEventListener(ev, () => { pausado = false; }));
-  let x0 = null;
-  carrossel.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-  carrossel.addEventListener('touchend', e => {
-    const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 40) mostrar(atual - Math.sign(dx));
-    pausado = false;
-  });
-  if (slides.length > 1 && !calmo) setInterval(() => { if (!pausado && !document.hidden) mostrar(atual + 1); }, 5500);
+  ['pointerenter', 'focusin', 'touchstart'].forEach(ev => carrossel.addEventListener(ev, () => { pausado = true; }, { passive: true }));
+  ['pointerleave', 'focusout', 'touchend'].forEach(ev => carrossel.addEventListener(ev, () => { pausado = false; }));
+  if (slides.length > 1 && !calmo) setInterval(() => { if (!pausado && !document.hidden && scrollY < innerHeight) mostrar(atual + 1); }, 5500);
 }
 
 // Listagem: filtros e ordenação trocam os resultados sem recarregar a página inteira.
@@ -188,7 +224,7 @@ if (barra) new IntersectionObserver(([e]) => {
   // A margem enorme embaixo faz contar só o que já passou para cima.
   barra.hidden = e.isIntersecting;
   document.body.classList.toggle('com-barra', !e.isIntersecting);
-}, { rootMargin: `-${$('.topo').offsetHeight}px 0px 99999px` }).observe($('.linha-compra'));
+}, { rootMargin: `-${topo.offsetHeight}px 0px 99999px` }).observe($('.linha-compra'));
 $$('[data-trilho]').forEach(s => s.addEventListener('click', e => {
   const b = e.target.closest('[data-rolar]');
   if (b) $('.trilho', s).scrollBy({ left: Number(b.dataset.rolar) * $('.trilho', s).clientWidth * 0.8, behavior: calmo ? 'auto' : 'smooth' });

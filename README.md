@@ -17,12 +17,15 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 | [Ligar o Pix e o cartão](docs/PAGAMENTOS.md) | Quem cuida do pagamento |
 | [Entrega de 27/12](docs/ENTREGA-2.md) | Quem quer ver o teste de cada pedido |
 | [Relatório da entrega anterior](docs/RELATORIO.md) | Quem quer saber o que mudou e o que vem depois |
-| [Colocar no ar](docs/DEPLOY.md) | Quem instala no servidor |
+| [Está pronto para a Vercel?](docs/ENTREGA-3.md) | O que mudou para publicar e o que falta |
+| [Publicar com GitHub, Vercel e TiDB](docs/DEPLOY-VERCEL.md) | Quem vai colocar a loja no ar |
+| [As APIs da loja](docs/APIS.md) | Quem vai ligar e-mail, pagamento e frete |
+| [Colocar no ar com Docker](docs/DEPLOY.md) | Quem prefere um servidor próprio |
 | [Segurança](docs/SEGURANCA.md) | Quem cuida da proteção da loja |
 
 ## Rodar no seu computador
 
-Você precisa do Node.js 22 ou mais novo e do MySQL 8. Se nunca fez isso, siga o [passo a passo no VS Code](docs/RODAR-NO-VSCODE.md).
+Você precisa do Node.js 22 ou 24 e do MySQL 8. Se nunca fez isso, siga o [passo a passo no VS Code](docs/RODAR-NO-VSCODE.md).
 
 ```bash
 npm ci

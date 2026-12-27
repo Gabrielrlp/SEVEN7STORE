@@ -1,4 +1,5 @@
 // Entrada do site na Vercel. No computador e no Docker, a entrada é src/server.js.
+import '../src/config/vercel.js';
 import { criarApp } from '../src/app.js';
 
 const app = criarApp();

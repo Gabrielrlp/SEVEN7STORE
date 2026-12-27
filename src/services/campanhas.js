@@ -2,7 +2,7 @@ import { env } from '../config/env.js';
 import * as Campanha from '../models/Campanha.js';
 import * as email from './email.js';
 
-const POR_VEZ = 20;
+export const POR_VEZ = 20;
 const absoluto = link => link?.startsWith('/') ? env.url + link : link;
 const cancelar = token => `${env.url}/novidades/cancelar?token=${token}`;
 const paraPessoa = (texto, nome) => texto.replaceAll('{nome}', nome.trim().split(/\s+/)[0]);

@@ -1,6 +1,6 @@
 # Ligar o Pix e o cartão
 
-O código do pagamento já está pronto e usa o **Mercado Pago**. Falta criar a conta, copiar duas chaves para o `.env` e testar. Os nomes dos botões do Mercado Pago podem mudar com o tempo.
+O código do pagamento já está pronto e usa o **Mercado Pago**. Falta criar a conta, copiar duas chaves para a Vercel e testar. Os nomes dos botões do Mercado Pago podem mudar com o tempo.
 
 ## Como funciona
 
@@ -30,10 +30,12 @@ No seu computador, sem as chaves, o pagamento é simulado. É assim mesmo: o avi
 
 As chaves são como a senha do caixa: **nunca mande por mensagem, e-mail ou chat, nem coloque no GitHub**.
 
-| Onde está no Mercado Pago | Linha do `.env` no servidor |
+| Onde está no Mercado Pago | Variável na Vercel |
 | --- | --- |
 | Credenciais › **Access Token** | `MERCADOPAGO_ACCESS_TOKEN` |
 | Webhooks › **Assinatura secreta** (passo 4) | `MERCADOPAGO_WEBHOOK_SECRET` |
+
+As variáveis ficam em **Settings › Environment Variables**. Crie as duas antes do Redeploy: com o Access Token e sem a assinatura, a publicação para.
 
 Comece com as **credenciais de teste**. A “Public Key” não é usada.
 
@@ -42,14 +44,10 @@ Comece com as **credenciais de teste**. A “Public Key” não é usada.
 É por ele que o pedido vira “Pago” sozinho.
 
 1. Na aplicação, abra **Webhooks › Configurar notificações**.
-2. Coloque `https://seudominio.com.br/webhooks/mercadopago`, trocando pelo seu domínio. Preencha no modo de teste e no de produção.
+2. Coloque `https://www.seudominio.com.br/webhooks/mercadopago`, com o mesmo endereço do `APP_URL`. Se um tiver `www` e o outro não, o aviso não chega. Preencha no modo de teste e no de produção.
 3. Marque o evento **Pagamentos** e salve.
-4. Copie a **assinatura secreta** que aparece para o `.env`.
-5. Reinicie o site no servidor:
-
-```bash
-docker compose up -d
-```
+4. Copie a **assinatura secreta** que aparece para `MERCADOPAGO_WEBHOOK_SECRET`.
+5. Na Vercel, faça um **Redeploy**, para o site ler as chaves novas. Em servidor próprio, as chaves ficam no `.env` e o comando é `docker compose up -d`.
 
 O site recusa avisos sem essa assinatura. Assim, ninguém consegue fingir que pagou.
 
@@ -73,7 +71,7 @@ Só divulgue a loja depois disso.
 | Problema | O que conferir |
 | --- | --- |
 | O checkout só oferece o WhatsApp | O `MERCADOPAGO_ACCESS_TOKEN` está vazio ou o site não foi reiniciado |
-| “Não conseguimos gerar o pagamento” | Chave Pix cadastrada e token do ambiente certo. Veja `docker compose logs app` |
+| “Não conseguimos gerar o pagamento” | Chave Pix cadastrada e token do ambiente certo. Veja **Logs** no projeto da Vercel |
 | Pagou e o pedido não mudou | Endereço do webhook e assinatura secreta |
 | Aparecem juros no cartão | Parcelamento sem acréscimo ativado na conta do Mercado Pago |
 

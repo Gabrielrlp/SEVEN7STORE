@@ -141,6 +141,6 @@ Em **Auditoria** fica o registro de quem fez o quê.
 ## Perguntas comuns
 
 - **O produto não aparece no site.** Confira se está “Visível no site” e se a categoria está ativa.
-- **O site só oferece WhatsApp no fim da compra.** As chaves do Mercado Pago não foram configuradas. Veja [colocar no ar](DEPLOY.md).
+- **O site só oferece WhatsApp no fim da compra.** As chaves do Mercado Pago não foram configuradas. Veja [as APIs da loja](APIS.md).
 - **O cliente não encontra frete para o CEP.** Nenhuma regra atende aquele estado, CEP ou peso.
 - **Mudei algo e o site não mudou.** Espere 15 segundos e atualize a página.

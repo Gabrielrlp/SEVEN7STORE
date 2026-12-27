@@ -35,9 +35,10 @@ export function criarApp() {
       res.json({ ok: true });
     });
     // Um endereço só: quem entra pelo endereço .vercel.app vai para o domínio da loja, sem perder o carrinho no caminho.
+    // Entre "com www" e "sem www" quem decide é a Vercel: mexer aqui também criaria um vai e volta sem fim.
+    const daLoja = new Set(env.enderecos.map(u => new URL(u).hostname));
     if (env.producao && process.env.VERCEL_ENV === 'production') app.use((req, res, next) => {
-      const certo = new URL(env.url).hostname;
-      if (req.method !== 'GET' || req.hostname === certo || /^\/(saude|webhooks)/.test(req.path)) return next();
+      if (req.method !== 'GET' || daLoja.has(req.hostname) || /^\/(saude|webhooks)/.test(req.path)) return next();
       res.redirect(308, env.url + req.originalUrl);
     });
   }

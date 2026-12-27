@@ -51,4 +51,4 @@ npm test
 
 ## 6. Antes de abrir
 
-Com as chaves reais, faça uma compra pequena com Pix e outra com cartão, do pagamento ao reembolso. Siga a lista no fim do [guia de deploy](DEPLOY.md).
+Com as chaves reais, faça uma compra pequena com Pix e outra com cartão, do pagamento ao reembolso. Siga o [guia de pagamento](PAGAMENTOS.md).

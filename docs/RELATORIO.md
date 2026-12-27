@@ -16,7 +16,7 @@ Alterações pedidas em 26/12/2026, o que foi verificado e as melhorias sugerida
 | 6 | Promoções para quem autorizou | Em **Novidades › Nova mensagem**, por e-mail e WhatsApp, com cupom e link |
 | 7 | LGPD e termos | Termos de uso, privacidade, frete e trocas publicados. Aceite no cadastro e na entrada |
 | 8 | Celular | Menu e banners arrastáveis, banners mais baixos, rodapé 38% menor, topo que se esconde ao descer |
-| 9 | Tutorial de deploy | Guia para servidor próprio em [DEPLOY.md](DEPLOY.md). A versão final depende de onde o site vai ficar |
+| 9 | Tutorial de deploy | [Publicar com GitHub, Vercel e TiDB](DEPLOY-VERCEL.md). Para servidor próprio, [DEPLOY.md](DEPLOY.md) |
 | 10 | Tutorial de Pix e cartão | [PAGAMENTOS.md](PAGAMENTOS.md) |
 | 11 | Pendências | [PENDENCIAS.md](PENDENCIAS.md) |
 | 12 | Responder mensagens | Botões para responder por WhatsApp e por e-mail. O chat fica para o futuro |
@@ -45,7 +45,7 @@ As regras de negócio e os requisitos, numerados, estão em [REQUISITOS.md](REQU
 | SQL injection | Protegido. Todos os valores vão separados do comando. Coberto por teste |
 | Prompt injection | Não se aplica: o site não usa inteligência artificial |
 | Acesso à área da equipe | Senha, verificação em duas etapas, bloqueio após erros e permissão conferida em cada rota. Um teste passa por todas as rotas com cada perfil |
-| Acesso ao banco | O banco não fica exposto na internet no deploy com Docker, e tem usuário próprio, limitado ao banco da loja |
+| Acesso ao banco | Conexão cifrada e senha própria. No Docker, o banco não fica exposto na internet e o usuário só alcança o banco da loja |
 | RLS desligado | Não se aplica. RLS é um recurso de bancos acessados direto pelo navegador, como o Supabase. Aqui o navegador nunca fala com o banco: tudo passa pelo servidor, que confere o dono de cada dado |
 | Segredo no front-end | Nenhum. As chaves ficam só no `.env`, que não vai para o site nem para o GitHub |
 | Permissão no front-end | A permissão é conferida no servidor. Esconder botões é só conforto |
@@ -82,9 +82,8 @@ Isso não é um parecer jurídico. Para estar em ordem, a loja ainda precisa pre
 1. Comprar a etiqueta e puxar o rastreio pelo Melhor Envio, dentro do painel.
 2. Emitir a nota fiscal pelo painel.
 3. Lembrar por e-mail quem deixou o carrinho pela metade, só com autorização.
-4. “Avise-me quando chegar” para peças esgotadas.
-5. Lista de favoritos.
-6. Limite de uso de cupom por cliente e cupom de primeira compra.
-7. Pedir uma corrida de entrega por aplicativo direto do painel.
-8. Relatório de visitas, com ferramenta que respeite a LGPD.
-9. Catálogo sincronizado com o Instagram e o Google.
+4. Lista de favoritos.
+5. Limite de uso de cupom por cliente e cupom de primeira compra.
+6. Pedir uma corrida de entrega por aplicativo direto do painel.
+7. Relatório de visitas, com ferramenta que respeite a LGPD.
+8. Catálogo sincronizado com o Instagram e o Google.

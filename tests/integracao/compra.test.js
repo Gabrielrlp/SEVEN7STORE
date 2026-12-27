@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import test, { before, beforeEach, mock } from 'node:test';
-import { app, COMPRADOR, comprar, Configuracao, criarCliente, criarFrete, criarProduto, limpar, Navegador, q, saldo, SENHA, um } from '../apoio.js';
+import { app, COMPRADOR, comprar, Configuracao, criarCliente, criarFrete, criarProduto, limpar, Navegador, Produto, q, saldo, SENHA, um } from '../apoio.js';
 import { env } from '../../src/config/env.js';
 import * as pedidos from '../../src/services/pedidos.js';
 import * as pagamentos from '../../src/services/pagamentos.js';
@@ -41,6 +41,22 @@ test('vários pagamentos da mesma peça ao mesmo tempo: todos confirmam e contam
   await Promise.all(compras.map(c => pagamentos.simular(c.pedido, true)));
   assert.equal((await um("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'pago'")).n, 6);
   assert.equal((await um('SELECT vendidos FROM produtos WHERE id = ?', [produto.id])).vendidos, 6);
+});
+
+test('filtros de cor e tamanho juntos: só a peça que existe, e a contagem de cada opção acompanha', async () => {
+  const p = await criarProduto({ nome: 'Peça do filtro' }), marca = `filtro-${p.id}`;
+  await q('INSERT INTO marcas (nome, slug) VALUES (?, ?)', [marca, marca]);
+  await q('UPDATE produtos SET marca_id = (SELECT id FROM marcas WHERE slug = ?) WHERE id = ?', [marca, p.id]);
+  const n = new Navegador();
+  for (const [filtro, achou] of [['', true], ['&cor=preto', true], ['&tamanho=m', true], ['&cor=preto&tamanho=m', true], ['&cor=preto&cor=branco&tamanho=m&tamanho=g', true], ['&cor=branco', false], ['&cor=preto&tamanho=g', false]]) {
+    const r = await n.abrir(`/produtos?marca=${marca}${filtro}`);
+    assert.equal(r.status, 200, filtro);
+    assert.equal(r.text.includes(`/produto/${p.slug}`), achou, filtro);
+  }
+  const facetas = await Produto.facetas({ marca: [marca], cor: ['preto'], tamanho: ['m'] });
+  assert.deepEqual([facetas.cor.map(c => [c.slug, c.n]), facetas.tamanho.map(t => [t.slug, t.n])], [[['preto', 1]], [['m', 1]]]);
+  const vazias = await Produto.facetas({ marca: [marca], cor: ['branco'] });
+  assert.deepEqual([vazias.cor.map(c => c.slug), vazias.tamanho], [['preto'], []], 'a cor marcada não esconde as outras cores');
 });
 
 test('valores enviados pelo navegador não mudam o preço', async () => {

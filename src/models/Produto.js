@@ -78,8 +78,8 @@ export async function facetas(filtros) {
     const outro = sem === 'cor' ? ['tamanhos', 'tamanho_id', filtros.tamanho] : ['cores', 'cor_id', filtros.cor];
     const extra = outro[2]?.length ? `AND pv.${outro[1]} IN (SELECT id FROM ${outro[0]} WHERE slug IN (${em(outro[2])}))` : '';
     return q(`SELECT x.slug, x.nome, ${tabela === 'cores' ? 'x.hex,' : ''} COUNT(DISTINCT v.id) AS n
-      FROM vw_catalogo v JOIN produto_variacoes pv ON pv.produto_id = v.id AND pv.ativo = 1 ${extra} JOIN ${tabela} x ON x.id = pv.${coluna}
-      WHERE ${c.onde} GROUP BY x.id ORDER BY x.ordem, x.nome`, [...(outro[2] || []), ...c.valores]);
+      FROM vw_catalogo v JOIN produto_variacoes pv ON pv.produto_id = v.id AND pv.ativo = 1 JOIN ${tabela} x ON x.id = pv.${coluna}
+      WHERE ${c.onde} ${extra} GROUP BY x.id ORDER BY x.ordem, x.nome`, [...c.valores, ...(outro[2] || [])]);
   };
   const cat = condicoes(filtros, 'categoria'), mar = condicoes(filtros, 'marca');
   const porSub = Boolean(filtros.categoriaId);

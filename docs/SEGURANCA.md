@@ -30,7 +30,7 @@ O que a loja faz para se proteger, onde isso está no código e o que depende de
 
 RLS existe em bancos que o navegador acessa direto, como o Supabase. O MySQL não tem esse recurso, e aqui ele não faz falta: o navegador nunca fala com o banco. Toda consulta passa pelo servidor, que filtra pelo dono do dado. Um teste confere que um cliente não alcança dados de outro.
 
-No deploy com Docker, o banco não tem porta aberta para a internet. Em outra hospedagem, libere o banco só para o servidor do site.
+No TiDB Cloud, o banco aceita conexões da internet, porque a Vercel não tem endereço fixo. A proteção é a senha longa, gerada por eles, e a conexão cifrada com certificado conferido. No deploy com Docker, o banco não tem porta aberta para a internet. Em outra hospedagem, libere o banco só para o servidor do site.
 
 ## Prompt injection
 

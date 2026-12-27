@@ -5,7 +5,7 @@ Passo a passo para ver a loja funcionando no seu computador. Nada é publicado e
 ## 1. Instale os programas (só na primeira vez)
 
 - **VS Code:** <https://code.visualstudio.com>
-- **Node.js 22 ou mais novo**, versão LTS: <https://nodejs.org>
+- **Node.js 22 ou 24**, versão LTS: <https://nodejs.org>
 - **MySQL 8.4 LTS**, “MySQL Community Server”: <https://dev.mysql.com/downloads/mysql/>. Na instalação, ele pede para criar a **senha do root**. Anote, porque você vai usar no passo 4. Deixe a porta 3306.
 
 O XAMPP não serve, porque usa MariaDB no lugar do MySQL.

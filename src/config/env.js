@@ -4,13 +4,21 @@ import path from 'node:path';
 if (process.env.NODE_ENV !== 'test' && existsSync('.env')) process.loadEnvFile('.env');
 
 const e = process.env;
-const producao = e.NODE_ENV === 'production';
 const teste = e.NODE_ENV === 'test';
-const semBarra = url => url.replace(/\/+$/, '');
 const vercel = Boolean(e.VERCEL);
+// A Vercel nem sempre informa NODE_ENV. Site publicado é sempre produção: sem pagamento simulado e com cookies seguros.
+const producao = e.NODE_ENV === 'production' || (vercel && !teste && e.VERCEL_ENV !== 'development');
+const semBarra = url => url.replace(/\/+$/, '');
 // Na Vercel, sem APP_URL, vale o endereço que ela mesma informa: o de produção ou o da prévia.
 const daVercel = [e.VERCEL_ENV === 'production' && e.VERCEL_PROJECT_PRODUCTION_URL, e.VERCEL_BRANCH_URL, e.VERCEL_URL].filter(Boolean).map(h => `https://${h}`);
-const url = semBarra(e.APP_URL || daVercel[0] || 'http://localhost:3000');
+const url = semBarra((e.APP_URL || daVercel[0] || 'http://localhost:3000').trim());
+if (!URL.canParse(url) || (producao && !url.startsWith('https://'))) throw new Error('APP_URL precisa ser o endereço completo da loja, como https://www.seudominio.com.br.');
+/** Com e sem "www" são a mesma loja: a hospedagem pode levar de um para o outro. */
+function comESemWww(endereco) {
+  const { protocol, host } = new URL(endereco);
+  return [host, host.startsWith('www.') ? host.slice(4) : `www.${host}`].map(h => `${protocol}//${h}`);
+}
+const enderecos = comESemWww(url);
 
 function segredo(nome) {
   const valor = e[nome] || '';
@@ -28,7 +36,9 @@ export const env = {
   vercel,
   porta: Number(e.PORT) || 3000,
   url,
-  origens: [...new Set([url, ...daVercel])].map(u => new URL(u).origin),
+  enderecos,
+  /** De onde um formulário pode vir: a loja e, na Vercel, os endereços que ela cria para cada publicação. */
+  origens: [...new Set([...enderecos, ...daVercel])],
   trustProxy: vercel ? 1 : Number(e.TRUST_PROXY) || 0,
   chaveApp: segredo('APP_KEY'),
   segredoSessao: segredo('SESSION_SECRET'),
@@ -54,9 +64,6 @@ export const env = {
   }
 };
 
-if (producao) {
-  if (!env.url.startsWith('https://')) throw new Error('Em produção, APP_URL precisa começar com https://');
-  if (env.mercadoPago.token && !env.mercadoPago.segredoWebhook) {
-    throw new Error('Defina MERCADOPAGO_WEBHOOK_SECRET: sem ele não há como confirmar que um aviso de pagamento é verdadeiro.');
-  }
+if (producao && env.mercadoPago.token && !env.mercadoPago.segredoWebhook) {
+  throw new Error('Defina MERCADOPAGO_WEBHOOK_SECRET: sem ele não há como confirmar que um aviso de pagamento é verdadeiro.');
 }

@@ -10,7 +10,9 @@ import { pontosDaCompra } from './precos.js';
 export const configurado = Boolean(env.smtp.host);
 const transporte = configurado && nodemailer.createTransport({
   host: env.smtp.host, port: env.smtp.port, secure: env.smtp.port === 465, requireTLS: env.smtp.port !== 465,
-  auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined
+  auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+  // Um serviço de e-mail travado não pode prender o site.
+  connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000
 });
 
 const escapar = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

@@ -173,20 +173,21 @@ Situação: **Pronto** funciona hoje. **Falta a chave** está programado, mas de
 | RNF04 | Segurança | Permissão conferida no servidor em cada ação. Esconder um botão não conta como proteção |
 | RNF05 | Segurança | Proteção contra SQL injection, código malicioso em textos (XSS), envio forjado de formulários (CSRF) e arquivos perigosos |
 | RNF06 | Segurança | Limite de tentativas em toda a loja, mais rígido em login, cadastro, cupom e formulários |
-| RNF07 | Segurança | Chaves e senhas só no arquivo `.env` do servidor. Nunca no navegador nem no GitHub |
+| RNF07 | Segurança | Chaves e senhas só nas variáveis da hospedagem ou no arquivo `.env`. Nunca no navegador nem no GitHub |
 | RNF08 | Segurança | Dados de cartão nunca passam pelo site. Avisos de pagamento só com assinatura válida |
-| RNF09 | Segurança | HTTPS obrigatório no site publicado e banco sem acesso pela internet |
+| RNF09 | Segurança | HTTPS obrigatório no site publicado. Banco com senha própria e conexão cifrada |
 | RNF10 | Privacidade | Seguir a LGPD: aceite com data e versão, autorização separada para propaganda, cópia e exclusão dos dados, e só cookies necessários |
 | RNF11 | Rastreabilidade | Ações da equipe registradas com pessoa, data, IP e o que mudou, sem guardar senhas |
 | RNF12 | Confiabilidade | Pedido, estoque e pagamento gravados juntos: ou tudo acontece, ou nada muda. Repetir o envio não duplica o pedido |
 | RNF13 | Confiabilidade | Se o banco cair, o site mostra uma mensagem e volta sozinho quando ele voltar |
 | RNF14 | Confiabilidade | Se o Melhor Envio ou a consulta de CEP falhar, a compra continua por um caminho alternativo |
-| RNF15 | Backup | Cópia diária do banco e das imagens, guardada por 14 dias, no deploy com Docker |
+| RNF15 | Backup | Cópia diária do banco. No TiDB, guardada por 1 dia no plano grátis e por 14 com limite de gasto. No Docker, 14 dias |
 | RNF16 | Responsividade | Funcionar em telas de 320 a 1920 pixels, sem conteúdo cortado |
 | RNF17 | Acessibilidade | Uso pelo teclado, textos para leitor de tela, foco visível e respeito a quem prefere menos animação |
 | RNF18 | Desempenho | Fotos convertidas para WebP em vários tamanhos, carregadas aos poucos, e arquivos guardados no navegador |
 | RNF19 | Aparência | Preto, branco e cinza. Verde só no WhatsApp, nos descontos e nas confirmações. Vermelho só em erros e exclusões. Roxo só no 7 da NEX7 STEP |
-| RNF20 | Compatibilidade | Node.js 22 ou mais novo e MySQL 8. O XAMPP não serve, porque usa MariaDB |
+| RNF20 | Compatibilidade | Node.js 22 ou 24, com MySQL 8 ou TiDB. O XAMPP não serve, porque usa MariaDB |
 | RNF21 | Manutenção | Código separado em camadas (MVC), banco com migrações e testes automáticos |
-| RNF22 | Limite atual | Um único servidor do site. Para usar vários ao mesmo tempo, o limite de tentativas precisa ir para um serviço compartilhado |
+| RNF22 | Hospedagem | Funciona em servidor próprio (Docker) ou em funções (Vercel), com várias cópias do site ao mesmo tempo |
 | RNF23 | Idioma | Tudo em português do Brasil, valores em real e horário de Brasília |
+| RNF24 | Hospedagem | Na Vercel, as rotinas automáticas rodam junto com as visitas e uma vez por dia. A cada minuto, só no plano Pro |

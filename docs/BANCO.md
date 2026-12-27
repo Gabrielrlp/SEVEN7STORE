@@ -1,6 +1,6 @@
 # Modelo do banco
 
-MySQL 8. A estrutura fica em `database/migrations`, aplicada em ordem por `npm run db:migrar`. Nunca edite uma migração já aplicada: crie outra.
+MySQL 8 ou TiDB. A estrutura fica em `database/migrations`, aplicada em ordem por `npm run db:migrar`. Nunca edite uma migração já aplicada: crie outra.
 
 ## Convenções
 
@@ -68,6 +68,9 @@ MySQL 8. A estrutura fica em `database/migrations`, aplicada em ordem por `npm r
 | `recompensas` | Cupons e brindes que podem ser trocados por pontos | Nenhuma |
 | `resgates` | Cada troca feita, com código e situação | `clientes`, `cupons`, `funcionarios`, `recompensas` |
 | `pontos_movimentos` | Extrato de pontos. O saldo é a soma das linhas | `clientes`, `funcionarios`, `pedidos`, `resgates` |
+| `midias` | Fotos do site, só quando ele roda na Vercel | Nenhuma |
+| `limites` | Contagem do limite de tentativas, só na Vercel | Nenhuma |
+| `tarefas` | Última vez que cada rotina rodou, só na Vercel | Nenhuma |
 
 ## Visões
 

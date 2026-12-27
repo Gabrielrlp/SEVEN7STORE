@@ -14,37 +14,55 @@ if (botaoMenu) {
 
 // Fotos grandes são reduzidas aqui mesmo antes do envio: sobe mais rápido e cabe no limite da hospedagem (4,5 MB por envio).
 const ENVIO_MAXIMO = 4 * 1024 * 1024;
+const gravarTela = (tela, tipo, qualidade) => new Promise(ok => tela.toBlob(ok, tipo, qualidade));
 async function reduzir(arquivo, lado, qualidade) {
-  const foto = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
-  const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
-  const tela = Object.assign(document.createElement('canvas'), { width: Math.round(foto.width * escala), height: Math.round(foto.height * escala) });
-  tela.getContext('2d').drawImage(foto, 0, 0, tela.width, tela.height);
-  const menor = await new Promise(ok => tela.toBlob(ok, 'image/webp', qualidade));
-  return menor && menor.size < arquivo.size ? new File([menor], arquivo.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' }) : arquivo;
+  const endereco = URL.createObjectURL(arquivo), foto = new Image();
+  try {
+    foto.src = endereco;
+    await foto.decode();
+    const escala = Math.min(1, lado / Math.max(foto.naturalWidth, foto.naturalHeight));
+    const tela = Object.assign(document.createElement('canvas'), { width: Math.round(foto.naturalWidth * escala), height: Math.round(foto.naturalHeight * escala) });
+    const pincel = tela.getContext('2d');
+    pincel.drawImage(foto, 0, 0, tela.width, tela.height);
+    let menor = await gravarTela(tela, 'image/webp', qualidade);
+    if (menor?.type !== 'image/webp') {
+      // O Safari não grava WebP. Em JPG não existe transparência, então o fundo fica branco.
+      Object.assign(pincel, { globalCompositeOperation: 'destination-over', fillStyle: '#fff' });
+      pincel.fillRect(0, 0, tela.width, tela.height);
+      menor = await gravarTela(tela, 'image/jpeg', qualidade);
+    }
+    return menor && menor.size < arquivo.size ? new File([menor], `foto.${menor.type === 'image/webp' ? 'webp' : 'jpg'}`, { type: menor.type }) : arquivo;
+  } finally { URL.revokeObjectURL(endereco); }
 }
 document.addEventListener('submit', async e => {
   const form = e.target;
-  if (form.enctype !== 'multipart/form-data' || form.dataset.fotosProntas) return;
+  if (form.enctype !== 'multipart/form-data' || form.dataset.fotos === 'prontas') return;
   const campos = $$('input[type=file]', form).filter(c => c.files.length), total = () => campos.flatMap(c => [...c.files]).reduce((s, f) => s + f.size, 0);
   if (total() <= ENVIO_MAXIMO) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  if (e.submitter) e.submitter.textContent = 'Preparando as fotos…';
+  if (form.dataset.fotos === 'preparando') return;
+  form.dataset.fotos = 'preparando';
+  const aviso = $('[data-preparo]', form) || form.appendChild(criar('p', { role: 'status', 'data-preparo': '' }));
+  aviso.textContent = 'Preparando as fotos…';
   const originais = campos.map(c => [...c.files]);
   // Começa quase sem perda. Só aperta mais se o conjunto ainda não couber.
   for (const [lado, qualidade] of [[2000, 0.9], [2000, 0.8], [1600, 0.75], [1400, 0.6]]) {
     for (const [i, c] of campos.entries()) {
       const pacote = new DataTransfer();
-      // Arquivo que o navegador não abre segue como está: o servidor explica o problema.
       for (const f of originais[i]) pacote.items.add(await reduzir(f, lado, qualidade).catch(() => f));
       c.files = pacote.files;
     }
     if (total() <= ENVIO_MAXIMO) break;
   }
-  form.dataset.fotosProntas = '1';
-  form.requestSubmit(e.submitter);
-  delete form.dataset.fotosProntas;
+  form.dataset.fotos = '';
+  if (total() > ENVIO_MAXIMO) return void (aviso.textContent = 'Não deu para reduzir as fotos. Envie menos fotos por vez ou salve como JPG.');
+  aviso.textContent = 'Enviando…';
+  form.dataset.fotos = 'prontas';
+  (form.requestSubmit || form.submit).call(form, e.submitter);
+  form.dataset.fotos = '';
 }, true);
+addEventListener('pageshow', () => $$('[data-preparo]').forEach(p => p.replaceChildren()));
 
 // Confirmação antes do que não se desfaz, e trava contra clique duplo.
 document.addEventListener('submit', e => {

@@ -8,12 +8,12 @@ export const TIPOS = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', ve
  * `quantidade` positiva entra, negativa sai.
  */
 export const movimentar = ({ variacaoId, tipo, quantidade, motivo = null, pedidoId = null, funcionarioId = null }) => transacao(async () => {
-  const v = await um(`SELECT pv.estoque, p.nome, t.nome AS tamanho, c.nome AS cor FROM produto_variacoes pv
-    JOIN produtos p ON p.id = pv.produto_id JOIN tamanhos t ON t.id = pv.tamanho_id JOIN cores c ON c.id = pv.cor_id
-    WHERE pv.id = ? FOR UPDATE OF pv`, [variacaoId]);
+  const v = await um('SELECT estoque FROM produto_variacoes WHERE id = ? FOR UPDATE', [variacaoId]);
   if (!v) throw new ErroNegocio('Variação não encontrada.');
   const saldo = v.estoque + quantidade;
   if (saldo < 0) {
+    Object.assign(v, await um(`SELECT p.nome, t.nome AS tamanho, c.nome AS cor FROM produto_variacoes pv
+      JOIN produtos p ON p.id = pv.produto_id JOIN tamanhos t ON t.id = pv.tamanho_id JOIN cores c ON c.id = pv.cor_id WHERE pv.id = ?`, [variacaoId]));
     throw new ErroNegocio(v.estoque === 0
       ? `${v.nome} (${v.tamanho}, ${v.cor}) esgotou.`
       : `Só há ${v.estoque} un. de ${v.nome} (${v.tamanho}, ${v.cor}).`, { status: 409 });

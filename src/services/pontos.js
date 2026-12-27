@@ -5,6 +5,7 @@ import * as Pontos from '../models/Pontos.js';
 import { ErroNegocio, naoEncontrado } from '../utils/erros.js';
 import * as email from './email.js';
 import { pontosDaCompra } from './precos.js';
+import { segundoPlano } from '../utils/segundoPlano.js';
 
 /** Regra em vigor, ou null com o programa desligado. */
 export const regra = cfg => cfg.pontos_ativo ? { cada: cfg.pontos_cada, ganha: cfg.pontos_ganha } : null;
@@ -50,7 +51,7 @@ export async function trocar({ clienteId, recompensaId, chave }) {
     novo = true;
     return Pontos.resgatePorId(id);
   });
-  if (novo) email.trocaDePontos(resgate).catch(email.registrarFalha);
+  if (novo) segundoPlano(email.trocaDePontos(resgate).catch(email.registrarFalha));
   return resgate;
 }
 

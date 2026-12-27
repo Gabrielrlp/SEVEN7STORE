@@ -31,7 +31,7 @@ export async function carregar() {
 export async function salvar(dados) {
   for (const [chave, valor] of Object.entries(dados)) {
     if (!Object.hasOwn(PADRAO, chave)) continue;
-    await q('INSERT INTO configuracoes (chave, valor) VALUES (?, ?) AS novo ON DUPLICATE KEY UPDATE valor = novo.valor', [chave, JSON.stringify(valor)]);
+    await q('INSERT INTO configuracoes (chave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)', [chave, JSON.stringify(valor)]);
   }
   esquecer();
 }

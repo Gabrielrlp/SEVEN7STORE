@@ -19,8 +19,8 @@ export const excluirMensagem = id => q('DELETE FROM mensagens WHERE id = ?', [id
 export const naoLidas = async () => (await um('SELECT COUNT(*) AS n FROM mensagens WHERE lida = 0')).n;
 
 /** Quem já estava inscrito só tem o consentimento renovado; a resposta ao visitante é a mesma nos dois casos. */
-export const inscrever = ({ nome, whatsapp, email }) => q(`INSERT INTO novidades (nome, whatsapp, email, token, consentimento_em) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) AS n
-  ON DUPLICATE KEY UPDATE nome = n.nome, whatsapp = COALESCE(n.whatsapp, novidades.whatsapp), consentimento_em = UTC_TIMESTAMP(), cancelado_em = NULL`, [nome, whatsapp, email, tokenAleatorio()]);
+export const inscrever = ({ nome, whatsapp, email }) => q(`INSERT INTO novidades (nome, whatsapp, email, token, consentimento_em) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())
+  ON DUPLICATE KEY UPDATE nome = VALUES(nome), whatsapp = COALESCE(VALUES(whatsapp), whatsapp), consentimento_em = UTC_TIMESTAMP(), cancelado_em = NULL`, [nome, whatsapp, email, tokenAleatorio()]);
 export const cancelarInscricao = async token => (await q('UPDATE novidades SET cancelado_em = UTC_TIMESTAMP() WHERE token = ? AND cancelado_em IS NULL', [String(token)])).affectedRows > 0;
 export async function inscritos({ pagina = 1 }) {
   const [linhas, { n }] = await Promise.all([

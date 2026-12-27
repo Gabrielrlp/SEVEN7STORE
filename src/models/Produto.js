@@ -230,8 +230,8 @@ export const excluir = id => q("UPDATE produtos SET ativo = 0, excluido_em = UTC
 
 export const variacaoPorId = id => um('SELECT * FROM produto_variacoes WHERE id = ?', [id]);
 export const criarVariacao = async (produtoId, { tamanho_id, cor_id, estoque_minimo }) => {
-  await q(`INSERT INTO produto_variacoes (produto_id, tamanho_id, cor_id, estoque_minimo) VALUES (?, ?, ?, ?) AS n
-    ON DUPLICATE KEY UPDATE ativo = 1, estoque_minimo = n.estoque_minimo`, [produtoId, tamanho_id, cor_id, estoque_minimo]);
+  await q(`INSERT INTO produto_variacoes (produto_id, tamanho_id, cor_id, estoque_minimo) VALUES (?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE ativo = 1, estoque_minimo = VALUES(estoque_minimo)`, [produtoId, tamanho_id, cor_id, estoque_minimo]);
   return (await um('SELECT id FROM produto_variacoes WHERE produto_id = ? AND tamanho_id = ? AND cor_id = ?', [produtoId, tamanho_id, cor_id])).id;
 };
 export const atualizarVariacao = (id, { ativo, estoque_minimo }) => q('UPDATE produto_variacoes SET ativo = ?, estoque_minimo = ? WHERE id = ?', [ativo ? 1 : 0, estoque_minimo, id]);

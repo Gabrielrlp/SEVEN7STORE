@@ -1,11 +1,10 @@
 -- Programa de pontos: a regra em vigor fica em configuracoes e é copiada para o pedido no momento da compra.
-ALTER TABLE pedidos
-  ADD COLUMN pontos_cada INT UNSIGNED NULL COMMENT 'A cada tantos centavos em produtos...' AFTER total,
-  ADD COLUMN pontos_ganha INT UNSIGNED NULL COMMENT '...o cliente ganha tantos pontos' AFTER pontos_cada;
+ALTER TABLE pedidos ADD COLUMN pontos_cada INT UNSIGNED NULL COMMENT 'A cada tantos centavos em produtos...' AFTER total;
+ALTER TABLE pedidos ADD COLUMN pontos_ganha INT UNSIGNED NULL COMMENT '...o cliente ganha tantos pontos' AFTER pontos_cada;
 
 -- Cupom com dono só vale na conta dele.
-ALTER TABLE cupons ADD COLUMN cliente_id INT UNSIGNED NULL,
-  ADD CONSTRAINT fk_cupom_cliente FOREIGN KEY (cliente_id) REFERENCES clientes (id);
+ALTER TABLE cupons ADD COLUMN cliente_id INT UNSIGNED NULL;
+ALTER TABLE cupons ADD CONSTRAINT fk_cupom_cliente FOREIGN KEY (cliente_id) REFERENCES clientes (id);
 
 CREATE TABLE recompensas (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

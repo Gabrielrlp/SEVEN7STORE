@@ -12,6 +12,7 @@ import { sugestoes } from '../../services/links.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { dataHora, hojeLocal, telefone } from '../../utils/formatos.js';
 import { id, linhaUnica, linkSeguro, marcado, texto, textoLongo, validar, z } from '../../utils/validacao.js';
+import { segundoPlano } from '../../utils/segundoPlano.js';
 
 export async function lista(req, res) {
   const pagina = Math.max(parseInt(req.query.pagina, 10) || 1, 1);
@@ -49,7 +50,7 @@ export async function criar(req, res) {
     const novo = await Campanha.criar(d, req.eu.id);
     await auditar(req, 'enviou', 'novidades', novo, null, { assunto: d.assunto, email: d.por_email, whatsapp: d.por_whatsapp });
     // Os e-mails saem em segundo plano; a rotina do servidor continua de onde parar.
-    if (d.por_email && !env.teste) campanhas.enviarFila().catch(email.registrarFalha);
+    if (d.por_email && !env.teste) segundoPlano(campanhas.enviarFila().catch(email.registrarFalha));
     avisarNaProxima(req, d.por_email ? 'Mensagem criada. Os e-mails estão saindo aos poucos.' : 'Conversas prontas. Abra uma por uma para enviar.');
     res.redirect(`/admin/novidades/${novo}`);
   } catch (erro) {

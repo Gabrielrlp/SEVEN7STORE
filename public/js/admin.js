@@ -12,6 +12,40 @@ if (botaoMenu) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-aberto')) { alternar(false); botaoMenu.focus(); } });
 }
 
+// Fotos grandes são reduzidas aqui mesmo antes do envio: sobe mais rápido e cabe no limite da hospedagem (4,5 MB por envio).
+const ENVIO_MAXIMO = 4 * 1024 * 1024;
+async function reduzir(arquivo, lado, qualidade) {
+  const foto = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+  const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
+  const tela = Object.assign(document.createElement('canvas'), { width: Math.round(foto.width * escala), height: Math.round(foto.height * escala) });
+  tela.getContext('2d').drawImage(foto, 0, 0, tela.width, tela.height);
+  const menor = await new Promise(ok => tela.toBlob(ok, 'image/webp', qualidade));
+  return menor && menor.size < arquivo.size ? new File([menor], arquivo.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' }) : arquivo;
+}
+document.addEventListener('submit', async e => {
+  const form = e.target;
+  if (form.enctype !== 'multipart/form-data' || form.dataset.fotosProntas) return;
+  const campos = $$('input[type=file]', form).filter(c => c.files.length), total = () => campos.flatMap(c => [...c.files]).reduce((s, f) => s + f.size, 0);
+  if (total() <= ENVIO_MAXIMO) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.submitter) e.submitter.textContent = 'Preparando as fotos…';
+  const originais = campos.map(c => [...c.files]);
+  // Começa quase sem perda. Só aperta mais se o conjunto ainda não couber.
+  for (const [lado, qualidade] of [[2000, 0.9], [2000, 0.8], [1600, 0.75], [1400, 0.6]]) {
+    for (const [i, c] of campos.entries()) {
+      const pacote = new DataTransfer();
+      // Arquivo que o navegador não abre segue como está: o servidor explica o problema.
+      for (const f of originais[i]) pacote.items.add(await reduzir(f, lado, qualidade).catch(() => f));
+      c.files = pacote.files;
+    }
+    if (total() <= ENVIO_MAXIMO) break;
+  }
+  form.dataset.fotosProntas = '1';
+  form.requestSubmit(e.submitter);
+  delete form.dataset.fotosProntas;
+}, true);
+
 // Confirmação antes do que não se desfaz, e trava contra clique duplo.
 document.addEventListener('submit', e => {
   const form = e.target;

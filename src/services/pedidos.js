@@ -12,9 +12,10 @@ import * as email from './email.js';
 import * as pagamentos from './pagamentos.js';
 import * as pontos from './pontos.js';
 import { calcularTotais, problemaCupom, subtotalDe } from './precos.js';
+import { segundoPlano } from '../utils/segundoPlano.js';
 
 /** O e-mail só sai quando a mudança está gravada, e ninguém espera por ele. */
-const avisar = (nome, ...dados) => depoisDeGravar(() => { email[nome](...dados).catch(email.registrarFalha); });
+const avisar = (nome, ...dados) => depoisDeGravar(() => { segundoPlano(email[nome](...dados).catch(email.registrarFalha)); });
 
 /** Junta o que foi pedido (variação e quantidade) com preço e estoque atuais do banco. */
 export async function montarItens(linhas) {

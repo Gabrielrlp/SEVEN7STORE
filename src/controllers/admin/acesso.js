@@ -11,6 +11,7 @@ import { cifrar, conferirSenha, decifrar, hashSenha, sha256 } from '../../utils/
 import { ErroNegocio } from '../../utils/erros.js';
 import { enderecoOtp, gerarSegredo, verificarTotp } from '../../utils/totp.js';
 import { email, linhaUnica, senhaInformada, senhaNova, validar, z } from '../../utils/validacao.js';
+import { segundoPlano } from '../../utils/segundoPlano.js';
 
 const VALIDADE_PRE = 10 * 60_000;
 const mostrar = (res, view, titulo, extras = {}) => res.render(`admin/acesso/${view}`, { titulo, dados: {}, erros: {}, mensagem: null, ...extras });
@@ -102,7 +103,7 @@ export async function esqueci(req, res) {
   try {
     const d = validar(z.object({ email }), req.body);
     const f = await Funcionario.porEmail(d.email);
-    if (f?.ativo) Token.criar('senha_admin', f.id, 30).then(t => emailServico.recuperarSenha(f.email, t, 'admin')).catch(emailServico.registrarFalha);
+    if (f?.ativo) segundoPlano(Token.criar('senha_admin', f.id, 30).then(t => emailServico.recuperarSenha(f.email, t, 'admin')).catch(emailServico.registrarFalha));
     mostrar(res, 'esqueci', 'Recuperar acesso', { enviado: true });
   } catch (erro) { reapresentar(res, erro, 'esqueci', 'Recuperar acesso', { enviado: false }); }
 }

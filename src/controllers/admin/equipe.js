@@ -7,6 +7,7 @@ import { auditar } from '../../services/auditoria.js';
 import * as emailServico from '../../services/email.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { dataOpcional, email, id, telefoneOpcional, texto, textoOpcional, validar, z } from '../../utils/validacao.js';
+import { segundoPlano } from '../../utils/segundoPlano.js';
 
 const Dados = z.object({ nome: texto(120, 3), email, telefone: telefoneOpcional, cargo: textoOpcional(80), admissao: dataOpcional, perfil_id: id });
 const HORAS_CONVITE = 48;
@@ -20,7 +21,7 @@ async function daRota(req) {
 async function convidar(req, f, texto) {
   const token = await Token.criar('senha_admin', f.id, HORAS_CONVITE * 60);
   if (emailServico.configurado || env.teste) {
-    emailServico.convite(f.email, f.nome, token).catch(emailServico.registrarFalha);
+    segundoPlano(emailServico.convite(f.email, f.nome, token).catch(emailServico.registrarFalha));
     return avisarNaProxima(req, `${texto} O link para criar a senha foi enviado para ${f.email} e vale por ${HORAS_CONVITE} horas.`);
   }
   avisarNaProxima(req, `${texto} O e-mail ainda não está configurado. Entregue este link à pessoa, por um canal seguro (vale por ${HORAS_CONVITE} horas e um único uso): ${env.url}/admin/redefinir?token=${token}`);

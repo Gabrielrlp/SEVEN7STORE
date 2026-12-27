@@ -6,7 +6,9 @@ import { ajudantes, locaisLoja } from './middlewares/locais.js';
 import * as limites from './middlewares/limites.js';
 import { env } from './config/env.js';
 import { q } from './config/db.js';
-import { PASTA } from './services/imagens.js';
+import { doBanco, noBanco, PASTA } from './services/imagens.js';
+import { rodarTarefas, tarefasPorVisita } from './services/tarefas.js';
+import { iguais } from './utils/cripto.js';
 import rotasAdmin from './routes/admin.js';
 import rotasLoja from './routes/loja.js';
 import rotasWebhooks from './routes/webhooks.js';
@@ -24,9 +26,24 @@ export function criarApp() {
   Object.assign(app.locals, ajudantes, { urlBase: env.url });
 
   app.use(cabecalhos);
+  if (env.vercel) {
+    app.use(tarefasPorVisita);
+    // O agendador da Vercel se identifica com o CRON_SECRET.
+    app.get('/tarefas', async (req, res) => {
+      if (!env.segredoTarefas || !iguais(req.get('authorization'), `Bearer ${env.segredoTarefas}`)) return res.sendStatus(401);
+      await rodarTarefas();
+      res.json({ ok: true });
+    });
+    // Um endereço só: quem entra pelo endereço .vercel.app vai para o domínio da loja, sem perder o carrinho no caminho.
+    if (env.producao && process.env.VERCEL_ENV === 'production') app.use((req, res, next) => {
+      const certo = new URL(env.url).hostname;
+      if (req.method !== 'GET' || req.hostname === certo || /^\/(saude|webhooks)/.test(req.path)) return next();
+      res.redirect(308, env.url + req.originalUrl);
+    });
+  }
   const guardar = { index: false, dotfiles: 'ignore', immutable: true, maxAge: env.producao ? '1y' : 0 };
   app.use(express.static(path.join(RAIZ, 'public'), guardar));
-  app.use('/midia', express.static(PASTA, guardar), rotaInexistente);
+  app.use('/midia', noBanco ? doBanco : express.static(PASTA, guardar), rotaInexistente);
   app.get('/saude', limites.geral, async (req, res) => {
     await q('SELECT 1');
     res.json({ ok: true });

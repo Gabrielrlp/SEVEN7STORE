@@ -18,8 +18,8 @@ class SessoesMysql extends session.Store {
 
   set(sid, sessao, cb = naoAchou) {
     const usuario = sessao.clienteId || sessao.funcionarioId || null;
-    q(`INSERT INTO sessoes (id, area, usuario_id, dados, expira_em) VALUES (?, ?, ?, ?, ?) AS n
-      ON DUPLICATE KEY UPDATE usuario_id = n.usuario_id, dados = n.dados, expira_em = n.expira_em`,
+    q(`INSERT INTO sessoes (id, area, usuario_id, dados, expira_em) VALUES (?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE usuario_id = VALUES(usuario_id), dados = VALUES(dados), expira_em = VALUES(expira_em)`,
     [sha256(sid), this.area, usuario, JSON.stringify(sessao), this.#expira(sessao)]).then(() => cb(null), cb);
   }
 

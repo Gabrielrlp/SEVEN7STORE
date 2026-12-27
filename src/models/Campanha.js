@@ -15,8 +15,8 @@ export const criar = (d, funcionarioId) => transacao(async () => {
 const contagem = (canal, status) => `CAST(COALESCE(SUM(e.canal = '${canal}' AND e.status = '${status}'${status === 'pendente' ? ` AND ${RECEBE}` : ''}), 0) AS SIGNED) AS ${canal}_${status}`;
 const BASE = `SELECT c.*, f.nome AS funcionario, ${['email', 'whatsapp'].flatMap(c => ['pendente', 'enviado', 'falhou'].map(s => contagem(c, s))).join(', ')}
   FROM campanhas c JOIN funcionarios f ON f.id = c.funcionario_id LEFT JOIN campanha_envios e ON e.campanha_id = c.id LEFT JOIN novidades n ON n.id = e.novidade_id`;
-export const recentes = () => q(`${BASE} GROUP BY c.id ORDER BY c.id DESC LIMIT 20`);
-export const porId = id => um(`${BASE} WHERE c.id = ? GROUP BY c.id`, [id]);
+export const recentes = () => q(`${BASE} GROUP BY c.id, f.nome ORDER BY c.id DESC LIMIT 20`);
+export const porId = id => um(`${BASE} WHERE c.id = ? GROUP BY c.id, f.nome`, [id]);
 
 const ENVIO = `SELECT e.id AS envio_id, e.status, e.enviado_em, n.nome, n.email, n.whatsapp, n.token, c.assunto, c.mensagem, c.cupom_codigo, c.link
   FROM campanha_envios e JOIN campanhas c ON c.id = e.campanha_id JOIN novidades n ON n.id = e.novidade_id`;

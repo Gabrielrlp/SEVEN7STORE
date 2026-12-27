@@ -5,12 +5,13 @@
   "description": "Loja virtual e painel administrativo da Seven Store",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "22.x || 24.x"
   },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "preparar": "node scripts/preparar.js",
+    "preparar:producao": "node scripts/preparar-producao.js",
     "db:migrar": "node scripts/migrar.js",
     "db:exemplos": "node scripts/exemplos.js",
     "admin:criar": "node scripts/criar-admin.js",
@@ -18,6 +19,7 @@
     "test": "node --test --test-concurrency=1 --test-force-exit \"tests/**/*.test.js\""
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "argon2": "^0.45.3",
     "compression": "^1.8.2",
     "ejs": "^7.0.2",

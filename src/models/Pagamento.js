@@ -4,8 +4,8 @@ export const doPedido = pedidoId => q('SELECT * FROM pagamentos WHERE pedido_id 
 export const porProvedor = (provedor, id) => um('SELECT * FROM pagamentos WHERE provedor = ? AND provedor_id = ?', [provedor, id]);
 
 export const gravar = ({ pedidoId, provedor, provedorId, tipo, status, valor, dados = null }) => q(
-  `INSERT INTO pagamentos (pedido_id, provedor, provedor_id, tipo, status, valor, dados) VALUES (?, ?, ?, ?, ?, ?, ?) AS n
-   ON DUPLICATE KEY UPDATE status = n.status, valor = n.valor, tipo = n.tipo, dados = COALESCE(n.dados, pagamentos.dados)`,
+  `INSERT INTO pagamentos (pedido_id, provedor, provedor_id, tipo, status, valor, dados) VALUES (?, ?, ?, ?, ?, ?, ?)
+   ON DUPLICATE KEY UPDATE status = VALUES(status), valor = VALUES(valor), tipo = VALUES(tipo), dados = COALESCE(VALUES(dados), dados)`,
   [pedidoId, provedor, String(provedorId), tipo, status, valor, dados && JSON.stringify(dados)]);
 
 export const FALTA_REEMBOLSO = 'Pedido pago e cancelado. Faça o reembolso ou, se já devolveu o dinheiro por fora, marque como resolvido.';

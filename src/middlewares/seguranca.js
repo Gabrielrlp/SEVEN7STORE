@@ -47,7 +47,7 @@ export function csrf(req, res, next) {
 
   const recusado = new ErroNegocio('Sua sessão foi atualizada em outra aba ou expirou. Volte, recarregue a página e tente de novo.', { status: 403 });
   const origem = req.headers.origin;
-  if (origem && origem !== 'null' ? origem !== new URL(env.url).origin : ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) return next(recusado);
+  if (origem && origem !== 'null' ? !env.origens.includes(origem) : ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) return next(recusado);
   if (!iguais(req.body?._csrf || req.headers['x-csrf-token'], token())) return next(recusado);
   delete req.body?._csrf;
   next();

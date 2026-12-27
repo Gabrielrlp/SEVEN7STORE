@@ -14,6 +14,7 @@ import { conferirSenha, hashSenha, sha256 } from '../../utils/cripto.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { caminhoInterno, email, id, inteiro, marcado, senhaInformada, senhaNova, telefone, texto, textoLongo, validar, z } from '../../utils/validacao.js';
 import { Endereco } from './checkout.js';
+import { segundoPlano } from '../../utils/segundoPlano.js';
 
 /** Mostra o formulário de novo com as mensagens e o que a pessoa digitou, menos senhas. */
 const comErros = (view, extras = {}) => (req, res, erro) => {
@@ -79,7 +80,7 @@ export async function cadastrar(req, res) {
     await iniciar(req, clienteId);
     lembrarAceite(res, termosVersao);
     if (d.novidades) await Conteudo.inscrever({ nome: d.nome, whatsapp: d.telefone, email: d.email });
-    enviarConfirmacao(clienteId, d.email).catch(emailServico.registrarFalha);
+    segundoPlano(enviarConfirmacao(clienteId, d.email).catch(emailServico.registrarFalha));
     avisarNaProxima(req, 'Conta criada. Boas-vindas à Seven Store.');
     res.redirect(caminhoInterno(req.body.voltar, '/conta'));
   } catch (erro) { comErros('loja/conta/cadastro', { titulo: 'Criar conta' })(req, res, erro); }
@@ -91,7 +92,7 @@ export async function esqueci(req, res) {
     const d = validar(z.object({ email }), req.body);
     const cliente = await Cliente.porEmail(d.email);
     // Sem esperar o envio: a resposta é igual, e leva o mesmo tempo, exista ou não a conta.
-    if (cliente) Token.criar('senha_cliente', cliente.id, 30).then(t => emailServico.recuperarSenha(cliente.email, t, 'loja')).catch(emailServico.registrarFalha);
+    if (cliente) segundoPlano(Token.criar('senha_cliente', cliente.id, 30).then(t => emailServico.recuperarSenha(cliente.email, t, 'loja')).catch(emailServico.registrarFalha));
     res.render('loja/conta/esqueci', { titulo: 'Recuperar senha', semIndexar: true, dados: {}, erros: {}, mensagem: null, enviado: true });
   } catch (erro) { comErros('loja/conta/esqueci', { titulo: 'Recuperar senha' })(req, res, erro); }
 }
@@ -157,7 +158,7 @@ export async function trocarSenha(req, res) {
 }
 
 export async function pedirConfirmacao(req, res) {
-  if (!req.cliente.email_confirmado_em) enviarConfirmacao(req.cliente.id, req.cliente.email).catch(emailServico.registrarFalha);
+  if (!req.cliente.email_confirmado_em) segundoPlano(enviarConfirmacao(req.cliente.id, req.cliente.email).catch(emailServico.registrarFalha));
   avisarNaProxima(req, 'Enviamos um link para o seu e-mail. Ele vale por 24 horas.');
   res.redirect('/conta/dados');
 }

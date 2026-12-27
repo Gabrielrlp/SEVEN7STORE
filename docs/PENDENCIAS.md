@@ -17,6 +17,7 @@
 - [ ] Valor da entrega em Uberlândia e, sem Melhor Envio, os valores por estado.
 - [ ] Desconto no Pix e número de parcelas. Os 3% e as 6x são exemplos.
 - [ ] Prazo de troca da loja.
+- [ ] Regra dos pontos e prêmios. O valor inicial, 1 ponto a cada R$ 10, é um exemplo. No servidor, o programa começa **desligado**: ligue em **Pontos** quando definir.
 
 **Revisar**
 

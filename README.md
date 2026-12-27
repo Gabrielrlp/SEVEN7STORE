@@ -15,7 +15,8 @@ Loja virtual e painel administrativo da Seven Store, feitos em Node.js, Express,
 | [Como testar](docs/TESTAR.md) | Quem vai conferir a loja, passo a passo |
 | [O que falta configurar](docs/PENDENCIAS.md) | Quem vai abrir a loja |
 | [Ligar o Pix e o cartão](docs/PAGAMENTOS.md) | Quem cuida do pagamento |
-| [Relatório da última entrega](docs/RELATORIO.md) | Quem quer saber o que mudou e o que vem depois |
+| [Entrega de 27/12](docs/ENTREGA-2.md) | Quem quer ver o teste de cada pedido |
+| [Relatório da entrega anterior](docs/RELATORIO.md) | Quem quer saber o que mudou e o que vem depois |
 | [Colocar no ar](docs/DEPLOY.md) | Quem instala no servidor |
 | [Segurança](docs/SEGURANCA.md) | Quem cuida da proteção da loja |
 

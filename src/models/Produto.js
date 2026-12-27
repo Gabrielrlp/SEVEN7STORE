@@ -1,4 +1,4 @@
-import { em, paginar, q, transacao, um } from '../config/db.js';
+import { depoisDeGravar, em, paginar, q, transacao, um } from '../config/db.js';
 import { slug as criarSlug } from '../utils/formatos.js';
 
 export const POR_PAGINA = 24;
@@ -151,15 +151,17 @@ export const VENDIDAS = `(CAST(i.quantidade AS SIGNED) - (SELECT COALESCE(CAST(S
 /** Verdadeiro quando cada peça do pedido voltou em devolução concluída. Troca e solicitação em aberto não contam. */
 export const devolveuTudo = async pedidoId => !(await q(`SELECT i.id FROM pedido_itens i WHERE i.pedido_id = ? AND ${VENDIDAS} > 0 LIMIT 1`, [pedidoId])).length;
 
-/** Vendidos vem sempre dos pedidos confirmados; não existe campo para digitar. */
-export function recalcularVendidos(produtoIds) {
-  const ids = [...new Set(produtoIds)];
-  return q(`UPDATE produtos p SET p.atualizado_em = p.atualizado_em, p.vendidos = (
-      SELECT COALESCE(SUM(${VENDIDAS}), 0)
-      FROM pedido_itens i JOIN pedidos o ON o.id = i.pedido_id
-      WHERE i.produto_id = p.id AND o.status IN ('pago','em_separacao','enviado','entregue'))
-    WHERE p.id IN (${em(ids)})`, ids);
-}
+/**
+ * Vendidos vem sempre dos pedidos confirmados; não existe campo para digitar. A conta é feita depois que a mudança
+ * foi gravada, com o produto travado: duas vendas simultâneas da mesma peça entram na fila em vez de se bloquearem.
+ */
+export const recalcularVendidos = produtoIds => depoisDeGravar(() => transacao(async () => {
+  const ids = [...new Set(produtoIds)].sort((a, b) => a - b);
+  await q(`SELECT id FROM produtos WHERE id IN (${em(ids)}) ORDER BY id FOR UPDATE`, ids);
+  const vendidos = await q(`SELECT i.produto_id AS id, SUM(${VENDIDAS}) AS n FROM pedido_itens i JOIN pedidos o ON o.id = i.pedido_id
+    WHERE i.produto_id IN (${em(ids)}) AND o.status IN ('pago','em_separacao','enviado','entregue') GROUP BY i.produto_id`, ids);
+  for (const id of ids) await q('UPDATE produtos SET atualizado_em = atualizado_em, vendidos = ? WHERE id = ?', [vendidos.find(v => v.id === id)?.n || 0, id]);
+}));
 
 export const paraSitemap = () => q('SELECT nome, slug, atualizado_em FROM vw_catalogo ORDER BY id');
 

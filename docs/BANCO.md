@@ -64,6 +64,10 @@ MySQL 8. A estrutura fica em `database/migrations`, aplicada em ordem por `npm r
 | `novidades` | Inscritos, com data do consentimento | Nenhuma |
 | `campanhas` | Mensagens enviadas a quem autorizou novidades | `funcionarios` |
 | `campanha_envios` | Situação do envio para cada pessoa, por canal | `campanhas`, `novidades` |
+| `avisos_estoque` | Quem pediu para saber quando uma peça chegar | `produtos`, `produto_variacoes` |
+| `recompensas` | Cupons e brindes que podem ser trocados por pontos | Nenhuma |
+| `resgates` | Cada troca feita, com código e situação | `clientes`, `cupons`, `funcionarios`, `recompensas` |
+| `pontos_movimentos` | Extrato de pontos. O saldo é a soma das linhas | `clientes`, `funcionarios`, `pedidos`, `resgates` |
 
 ## Visões
 

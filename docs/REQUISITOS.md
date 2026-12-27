@@ -41,7 +41,7 @@ Lista do que a loja decide (regras de negócio), do que ela faz (requisitos func
 | RN16 | O estoque é controlado por tamanho e cor, e nunca fica negativo |
 | RN17 | Dois clientes não compram a mesma última peça |
 | RN18 | Toda mudança no estoque fica registrada com motivo, saldo e responsável |
-| RN19 | Produto sem estoque continua no site como “Esgotado” |
+| RN19 | Produto sem estoque continua no site como “Fora de estoque” |
 
 ### Troca e devolução
 
@@ -62,6 +62,18 @@ Lista do que a loja decide (regras de negócio), do que ela faz (requisitos func
 | RN27 | Promoções só vão para quem autorizou, e toda mensagem leva o link para cancelar |
 | RN28 | Só avalia quem recebeu o produto, uma vez por produto em cada pedido. A avaliação aparece depois de aprovada |
 | RN29 | A conta com pedido em andamento não pode ser excluída. Depois da exclusão, os pedidos ficam sem os dados pessoais |
+
+### Pontos e reposição
+
+| Código | Regra |
+| --- | --- |
+| RN35 | Só ganha pontos quem compra com a conta aberta. A conta é feita sobre os produtos, sem o frete, por faixa completa de valor |
+| RN36 | Os pontos entram sozinhos quando o pagamento é confirmado, e saem se a compra for cancelada, devolvida ou reembolsada |
+| RN37 | A regra vale para os próximos pedidos. O que já foi comprado segue a regra do dia da compra |
+| RN38 | O cupom trocado por pontos vale uma vez e só na conta de quem trocou |
+| RN39 | A loja pode desligar o programa inteiro ou só as trocas. O saldo dos clientes fica guardado |
+| RN40 | Produto fora de estoque não é vendido, fica no fim das listas e aceita pedido de aviso |
+| RN41 | Quem pediu aviso é informado uma vez quando a peça volta. O aviso não reserva a peça |
 
 ### Loja e equipe
 
@@ -129,6 +141,20 @@ Situação: **Pronto** funciona hoje. **Falta a chave** está programado, mas de
 | RF36 | Cadastrar funcionários, perfis e permissões, e consultar o registro de ações | Pronto |
 | RF37 | Editar os dados da loja, o pagamento, o frete e as políticas | Pronto |
 | RF38 | Copiar os endereços das páginas do site | Pronto |
+
+### Pontos e reposição
+
+| Código | O sistema deve permitir | Situação |
+| --- | --- | --- |
+| RF41 | Ganhar pontos nas compras e ver o saldo e o extrato | Pronto |
+| RF42 | Trocar pontos por cupons e brindes | Pronto |
+| RF43 | Definir a regra dos pontos e cadastrar os prêmios no painel | Pronto |
+| RF44 | Ligar e desligar o programa de pontos e as trocas | Pronto |
+| RF45 | Entregar brindes, cancelar trocas e ajustar pontos com motivo | Pronto |
+| RF46 | Marcar um produto como fora de estoque e voltar a vender | Pronto |
+| RF47 | Pedir aviso de reposição por produto, tamanho e cor | Pronto |
+| RF48 | Receber o aviso de reposição por e-mail | Falta a chave |
+| RF49 | Preparar o aviso de reposição no WhatsApp para a equipe enviar | Pronto |
 
 ### Futuro
 

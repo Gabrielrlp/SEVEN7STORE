@@ -39,6 +39,10 @@ Os e-mails ficam em `storage/emails`, para você abrir no navegador.
 7. Compre sem entrar na conta e veja o aviso. Depois, crie a conta e guarde o pedido nela.
 8. Em **Novidades › Nova mensagem**, mande um teste para o seu e-mail.
 
+9. Entre em uma conta, compre e simule a aprovação. Veja os pontos em **Pontos** e troque por um prêmio.
+10. No painel, marque um produto como fora de estoque. No site, peça o aviso. Volte a vender e veja o e-mail em `storage/emails` depois de um minuto.
+11. Em **Pontos**, pause as trocas e desligue o programa. Confira o site depois de cada botão.
+
 ## 5. Testes automáticos
 
 ```bash

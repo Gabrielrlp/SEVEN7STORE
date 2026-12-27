@@ -39,6 +39,12 @@ A tela **Visão geral** lista o que ainda falta. Siga esta ordem:
 
 **Mais vendidos** não tem botão: a lista se forma com as vendas confirmadas.
 
+### Fora de estoque
+
+Em **Produtos**, o botão com o símbolo de proibido marca o produto como **fora de estoque** sem mexer na contagem das peças. O produto continua no site, por último nas listas, sem o botão de comprar. No lugar, o cliente vê **Me avise quando houver reposição**. Clique de novo para voltar a vender. Quando a contagem chega a zero, isso acontece sozinho.
+
+Em **Avisos de reposição** você vê quantas pessoas esperam cada peça. Quando ela volta, o e-mail sai sozinho em até um minuto. Para quem deixou o WhatsApp, clique em **Abrir conversa** e envie.
+
 ## Estoque
 
 Em **Estoque**, registre entradas, saídas e ajustes, sempre com o motivo. O **Histórico** mostra quem mexeu, quando e quanto. O número no menu indica quantas combinações estão no mínimo ou abaixo dele.
@@ -79,6 +85,21 @@ O sistema **não barra solicitações fora do prazo**: confira a data de entrega
 - **Cupons:** porcentagem ou valor fixo, com compra mínima, validade e limite total de usos. Não existe limite por cliente.
 - **Aviso no topo do site** (Configurações › Dados da loja): uma frase de até 80 letras. Desconto no Pix, parcelas e frete grátis aparecem ali sozinhos.
 
+## Programa de pontos
+
+Em **Pontos** ficam os botões e a regra:
+
+- **Ligar ou desligar pontos:** desligado, nada sobre pontos aparece no site. O saldo de cada cliente fica guardado.
+- **Pausar ou liberar trocas:** pausado, o cliente continua juntando, mas não troca.
+- **Regra:** a cada tantos reais em produtos, o cliente ganha tantos pontos. O frete não conta. Mudar a regra não altera pedidos já feitos.
+
+Em **Prêmios**, cadastre o que pode ser trocado:
+
+- **Cupom:** percentual ou valor fixo, com validade e compra mínima. O código é criado sozinho, vale uma vez e só na conta de quem trocou.
+- **Brinde:** com quantidade e limite por cliente, se quiser. A troca aparece em **Pontos › Trocas feitas** como “Entregar brinde”. Confira o código do cliente, entregue e clique em **Entreguei**.
+
+Cancelar uma troca devolve os pontos, desde que o cupom não tenha sido usado nem o brinde entregue. Para corrigir os pontos de alguém, abra a pessoa em **Clientes**.
+
 ## Enviar promoções
 
 Em **Novidades › Nova mensagem**, escreva o assunto e a mensagem, escolha um cupom e o link do botão, e marque e-mail, WhatsApp ou os dois. Use **Mandar um teste para o meu e-mail** antes.
@@ -109,7 +130,7 @@ Só o proprietário vê **Funcionários** e **Perfis**.
 | Perfil | Acesso inicial |
 | --- | --- |
 | Proprietário | Tudo |
-| Gerente | Tudo, menos configurações da loja, funcionários e perfis |
+| Gerente | Tudo, inclusive pontos e prêmios, menos configurações da loja, funcionários e perfis |
 | Vendedor | Ver produtos, registrar vendas e atualizar pedidos |
 | Estoquista | Ver produtos e movimentar o estoque |
 

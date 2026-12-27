@@ -20,7 +20,7 @@
 <% } %>
 <% if (categorias.length) { %>
 <nav class="colecoes largura" aria-label="Comprar por categoria"><ul>
-  <% for (const c of categorias) { %><li><a href="/categoria/<%= c.slug %>"><span class="colecao-foto"><% if (c.imagem) { %><img src="<%= urlImagem(c.imagem, 480) %>" alt="" width="480" height="600" loading="lazy"><% } else { %><i aria-hidden="true"><%= c.nome[0] %></i><% } %></span><%= c.nome %></a></li><% } %>
+  <% for (const c of categorias) { %><li><a href="/categoria/<%= c.slug %>"><span class="colecao-foto"><% if (c.imagem) { %><img src="<%= urlImagem(c.imagem, 480) %>" alt="" width="480" height="600" loading="lazy"><% } else { %><i aria-hidden="true"><%= c.nome[0] %></i><% } %></span><span><% c.nome.split('/').forEach((parte, i) => { %><% if (i) { %>/<wbr><% } %><%= parte %><% }) %></span></a></li><% } %>
 </ul></nav>
 <% } %>
 <%

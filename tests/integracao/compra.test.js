@@ -35,6 +35,14 @@ test('compra por Pix: total calculado no servidor, estoque reservado e pagamento
   assert.equal(await saldo(produto.variacaoId), 8);
 });
 
+test('vários pagamentos da mesma peça ao mesmo tempo: todos confirmam e contam nos vendidos', async () => {
+  const compras = [];
+  for (let i = 0; i < 6; i++) compras.push(await comprar(new Navegador(), produto, { forma: 'credito' }));
+  await Promise.all(compras.map(c => pagamentos.simular(c.pedido, true)));
+  assert.equal((await um("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'pago'")).n, 6);
+  assert.equal((await um('SELECT vendidos FROM produtos WHERE id = ?', [produto.id])).vendidos, 6);
+});
+
 test('valores enviados pelo navegador não mudam o preço', async () => {
   const n = new Navegador();
   const { r } = await comprar(n, produto, { total: 100 });

@@ -78,7 +78,7 @@ Um pedido pago também pode ir direto para enviado ou entregue. `cancelado` e `d
 ## Catálogo
 
 - **Mais vendidos:** soma das peças de pedidos pagos, em separação, enviados e entregues, menos as devolvidas. Ninguém digita esse número.
-- Produto sem estoque continua visível, como “Esgotado”.
+- Produto sem estoque continua visível, como “Fora de estoque”, no fim das listas.
 - Categoria oculta esconde os produtos dela. Subcategoria oculta não esconde o produto, só o atalho.
 - Fotos com cor marcada aparecem quando o cliente escolhe a cor, no carrinho e no pedido.
 - Excluir um produto o tira da loja e mantém os pedidos antigos.
@@ -104,6 +104,7 @@ Só avalia quem tem o pedido **entregue**, uma vez por produto em cada pedido. A
 | `/produto/:slug` | Produto |
 | `/carrinho`, `/checkout`, `/pedido/:codigo` | Compra e acompanhamento |
 | `/conta` | Pedidos, avisos, dados, endereços e avaliações do cliente |
+| `/pontos` | Saldo, prêmios e trocas, com o programa ligado |
 | `/contato`, `/avaliacoes`, `/politicas/:nome` | Institucional |
 | `/admin` | Painel. A permissão de cada tela está em `src/routes/admin.js` |
 | `/webhooks/mercadopago` | Aviso de pagamento |
@@ -113,6 +114,24 @@ Só avalia quem tem o pedido **entregue**, uma vez por produto em cada pedido. A
 
 - As etapas da entrega (separação, envio, entrega) vão por e-mail e para a aba Avisos de quem comprou com conta. Nas vendas registradas pela equipe, vão por e-mail a quem informou o endereço.
 - Pedido feito, pagamento, cancelamento e trocas são avisados por e-mail a todos.
+
+## Programa de pontos
+
+`src/services/pontos.js`
+
+- Só ganha pontos quem está com a conta aberta na hora da compra. Guardar depois um pedido feito sem conta não gera pontos. Vendas registradas pela equipe também não.
+- A conta é `faixas completas x pontos`, sobre os produtos já com cupom e desconto do Pix, sem o frete. Com 1 ponto a cada R$ 10, uma compra de R$ 199,90 dá 19 pontos.
+- A regra em vigor é copiada para o pedido. Mudar ou desligar o programa não altera o que já foi prometido.
+- Os pontos entram quando o pagamento é confirmado. Cancelamento, devolução e reembolso tiram os pontos na mesma proporção. Se o cliente já gastou, o saldo fica negativo até ele comprar de novo.
+- A troca trava a conta do cliente e o prêmio: duas trocas ao mesmo tempo não gastam os mesmos pontos nem levam o último brinde. Clicar duas vezes troca uma vez.
+- Os pontos não vencem.
+
+## Fora de estoque e reposição
+
+- Um produto fica fora de estoque quando as peças acabam ou quando a equipe marca. Marcado, não pode ser comprado nem se já estiver no carrinho.
+- Ele vai para o fim de todas as listas, em qualquer ordenação.
+- O aviso de reposição pode ser para o produto ou para um tamanho e cor. Uma rotina, a cada minuto, avisa quem esperava. Cada pedido gera um aviso, e o aviso não reserva a peça.
+- O contato é apagado 90 dias depois do aviso.
 
 ## Termos e novidades
 

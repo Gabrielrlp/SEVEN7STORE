@@ -4,10 +4,12 @@ import { avisarNaProxima } from '../../middlewares/locais.js';
 import * as Cliente from '../../models/Cliente.js';
 import * as Devolucao from '../../models/Devolucao.js';
 import * as Pagamento from '../../models/Pagamento.js';
+import * as Pontos from '../../models/Pontos.js';
 import * as Pedido from '../../models/Pedido.js';
 import * as Carrinho from '../../services/carrinho.js';
 import { comEnderecoDoCep } from '../../services/frete.js';
 import * as pagamentos from '../../services/pagamentos.js';
+import { pontosDaCompra } from '../../services/precos.js';
 import * as pedidos from '../../services/pedidos.js';
 import { iguais } from '../../utils/cripto.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
@@ -109,6 +111,7 @@ export async function pedido(req, res) {
     qr: pix ? await QRCode.toDataURL(pix, { margin: 1, width: 280 }) : null,
     // Quem comprou sem conta vê a compra e o pagamento. As etapas da entrega são da conta do cliente.
     acompanha: Boolean(p.cliente_id) || p.origem !== 'site',
+    pontos: !p.pontos_cada ? 0 : p.status === 'aguardando_pagamento' ? pontosDaCompra(p.total - p.frete, { cada: p.pontos_cada, ganha: p.pontos_ganha }) : await Pontos.lancadosNoPedido(p.id),
     simulado: cobranca?.provedor === 'simulado', temPagamento: Boolean(pagamentos.provedor()),
     devolviveis: ['enviado', 'entregue'].includes(p.status) ? itens.map(i => ({ ...i, livre: i.quantidade - Number(usadas.find(u => u.id === i.id)?.n || 0) })).filter(i => i.livre > 0) : []
   });

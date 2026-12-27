@@ -3,8 +3,9 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
-import { brl } from '../utils/formatos.js';
+import { brl, data } from '../utils/formatos.js';
 import { log } from '../utils/log.js';
+import { pontosDaCompra } from './precos.js';
 
 export const configurado = Boolean(env.smtp.host);
 const transporte = configurado && nodemailer.createTransport({
@@ -41,7 +42,13 @@ const linkPedido = p => ({ texto: 'Ver pedido', url: `${env.url}/pedido/${p.codi
 
 export const pedidoCriado = p => enviar(p.email, `Recebemos o pedido ${p.codigo}`, [
   `Olá, ${p.nome.split(' ')[0]}. Seu pedido foi registrado e as peças estão reservadas até o fim do prazo de pagamento.`, `Total: ${brl(p.total)}`], linkPedido(p));
-export const pagamentoConfirmado = p => enviar(p.email, `Pagamento confirmado: pedido ${p.codigo}`, ['Recebemos o pagamento. Agora vamos separar as suas peças.'], linkPedido(p));
+export function pagamentoConfirmado(p) {
+  const pontos = p.cliente_id && p.pontos_cada ? pontosDaCompra(p.total - p.frete, { cada: p.pontos_cada, ganha: p.pontos_ganha }) : 0;
+  return enviar(p.email, `Pagamento confirmado: pedido ${p.codigo}`, ['Recebemos o pagamento. Agora vamos separar as suas peças.', pontos && `Você ganhou ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'} nesta compra.`].filter(Boolean), linkPedido(p));
+}
+export const trocaDePontos = r => enviar(r.email, `Troca de pontos: ${r.nome}`, r.cupom
+  ? [`Seu cupom é ${r.cupom}. Use no carrinho, com a sua conta aberta.`, `Ele vale uma vez, até ${data(r.cupom_fim)}.`]
+  : [`O código do seu brinde é ${r.codigo}.`, 'Mostre o código na loja ou fale com a gente para combinar a entrega.'], { texto: 'Ver meus pontos', url: `${env.url}/pontos` });
 export const pagoSemEstoque = p => enviar(p.email, `Recebemos o pagamento do pedido ${p.codigo}`, [
   'O pagamento chegou depois do prazo da reserva e uma das peças já tinha sido vendida.', 'A loja vai falar com você para combinar a troca da peça ou a devolução do dinheiro.'], linkPedido(p));
 export const pedidoEnviado = p => enviar(p.email, `Seu pedido ${p.codigo} foi enviado`, [p.rastreio ? `Código de rastreio: ${p.rastreio}` : 'Suas peças estão a caminho.'], linkPedido(p));
@@ -62,6 +69,9 @@ export function devolucaoAtualizada(p, { tipo, destino, resposta, reembolso }) {
     explicacao, reembolso > 0 && `Valor devolvido: ${brl(reembolso)}. O prazo para aparecer depende do meio de pagamento.`, resposta && `Mensagem da loja: ${resposta}`
   ].filter(Boolean), linkPedido(p));
 }
+
+export const produtoVoltou = (para, { nome, peca, link }) => enviar(para, `Chegou: ${peca}`, [
+  `Olá, ${nome.split(' ')[0]}. A peça que você pediu para acompanhar está disponível de novo: ${peca}.`, 'As unidades são limitadas ao estoque da loja, e o aviso não reserva a peça.'], { texto: 'Ver o produto', url: link });
 
 export const novidade = (para, { assunto, texto, cupom, link, cancelar }) => enviar(para, assunto, [...texto.split(/\n{2,}/), cupom && `Use o cupom ${cupom} no carrinho.`].filter(Boolean), link && { texto: 'Ver no site', url: link }, cancelar);
 

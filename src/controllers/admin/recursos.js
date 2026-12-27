@@ -75,7 +75,7 @@ export const RECURSOS = [
     preparar: d => { fimDepois(d); return d; }
   },
   {
-    chave: 'cupons', titulo: 'Cupons', singular: 'cupom', permissao: 'cupons.editar', tabela: 'cupons', listar: () => q('SELECT * FROM cupons ORDER BY ativo DESC, id DESC'),
+    chave: 'cupons', titulo: 'Cupons', singular: 'cupom', permissao: 'cupons.editar', tabela: 'cupons', listar: () => q('SELECT * FROM cupons WHERE cliente_id IS NULL ORDER BY ativo DESC, id DESC'),
     colunas: [
       { titulo: 'Código', valor: l => l.codigo, forte: () => true }, { titulo: 'Desconto', valor: l => l.tipo === 'percentual' ? `${l.valor}%` : brl(l.valor) },
       { titulo: 'Compra mínima', valor: l => l.minimo ? brl(l.minimo) : 'Sem mínimo' }, { titulo: 'Usos', valor: l => `${l.usos}${l.limite_uso === null ? '' : ` de ${l.limite_uso}`}` }, { titulo: 'Período', valor: periodo }, situacao],
@@ -91,6 +91,36 @@ export const RECURSOS = [
       if (d.tipo === 'percentual') {
         if (d.valor % 100 || d.valor > 9000) throw new ErroNegocio('Confira o desconto.', { campos: { valor: 'Use um número inteiro de 1 a 90.' } });
         r.valor = d.valor / 100;
+      }
+      return r;
+    }
+  },
+  {
+    chave: 'recompensas', titulo: 'Prêmios do programa de pontos', singular: 'prêmio', permissao: 'pontos.editar', tabela: 'recompensas', ordenavel: true,
+    ajuda: 'O que os clientes podem pegar com os pontos. A regra dos pontos e o botão de desligar ficam em Pontos.', listar: () => q('SELECT * FROM recompensas ORDER BY ordem, id'),
+    colunas: [
+      { titulo: 'Prêmio', valor: l => l.nome, forte: () => true }, { titulo: 'Tipo', valor: l => l.tipo === 'brinde' ? 'Brinde' : `Cupom de ${l.cupom_tipo === 'percentual' ? `${l.cupom_valor}%` : brl(l.cupom_valor)}` },
+      { titulo: 'Pontos', valor: l => l.pontos }, { titulo: 'Restam', valor: l => l.estoque === null ? 'Sem limite' : l.estoque }, situacao],
+    arquivos: [{ nome: 'imagem', tipo: 'produto', rotulo: 'Foto (opcional)', dica: 'Quadrada, JPG, PNG ou WebP. Sem foto, o cupom mostra o valor do desconto.' }],
+    campos: [
+      { nome: 'nome', rotulo: 'Nome', esquema: texto(100), classe: 'c4' }, { nome: 'pontos', rotulo: 'Custa (pontos)', tipo: 'number', esquema: inteiro(1, 1000000), classe: 'c2' },
+      { nome: 'descricao', rotulo: 'Descrição', opcional: true, esquema: textoOpcional(300), dica: 'No brinde, diga como a pessoa recebe. Por exemplo: retire na loja.' },
+      { nome: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: async () => [['cupom', 'Cupom de desconto'], ['brinde', 'Brinde']], esquema: z.enum(['cupom', 'brinde']), classe: 'c2' },
+      { nome: 'estoque', rotulo: 'Quantidade disponível', opcional: true, esquema: inteiroOpcional(0, 1000000), dica: 'Vazio: sem limite.', classe: 'c2' },
+      { nome: 'por_cliente', rotulo: 'Limite por cliente', opcional: true, esquema: inteiroOpcional(1, 1000), dica: 'Vazio: sem limite.', classe: 'c2' },
+      { nome: 'cupom_tipo', rotulo: 'Cupom: tipo', tipo: 'select', opcional: true, vazio: 'Não é cupom', opcoes: async () => [['percentual', 'Percentual'], ['fixo', 'Valor fixo']], esquema: z.preprocess(v => v || null, z.enum(['percentual', 'fixo']).nullable()), classe: 'c3' },
+      { nome: 'cupom_valor', rotulo: 'Cupom: desconto', opcional: true, esquema: dinheiroOpcional, dica: '10 para 10%, ou 20,00 para R$ 20,00.', formato: (v, item) => v === null ? '' : item?.cupom_tipo === 'percentual' ? v : reais(v), classe: 'c3' },
+      { nome: 'cupom_minimo', rotulo: 'Cupom: compra mínima (R$)', opcional: true, esquema: dinheiroOpcional, formato: v => v ? reais(v) : '', classe: 'c3' },
+      { nome: 'cupom_dias', rotulo: 'Cupom: vale por (dias)', tipo: 'number', opcional: true, esquema: inteiroOpcional(1, 730), dica: 'Contados a partir da troca.', classe: 'c3' }, ativo],
+    preparar(d) {
+      if (d.tipo === 'brinde') return { ...d, cupom_tipo: null, cupom_valor: null, cupom_minimo: 0, cupom_dias: null };
+      const falta = { cupom_tipo: 'Escolha o tipo.', cupom_valor: 'Informe o desconto.', cupom_dias: 'Informe a validade.' };
+      const campos = Object.fromEntries(Object.entries(falta).filter(([c]) => !d[c]));
+      if (Object.keys(campos).length) throw new ErroNegocio('Complete os dados do cupom.', { campos });
+      const r = { ...d, cupom_minimo: d.cupom_minimo || 0 };
+      if (d.cupom_tipo === 'percentual') {
+        if (d.cupom_valor % 100 || d.cupom_valor > 9000) throw new ErroNegocio('Confira o desconto.', { campos: { cupom_valor: 'Use um número inteiro de 1 a 90.' } });
+        r.cupom_valor = d.cupom_valor / 100;
       }
       return r;
     }

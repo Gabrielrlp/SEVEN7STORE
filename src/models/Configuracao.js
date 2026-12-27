@@ -12,6 +12,7 @@ export const PADRAO = {
   cep_origem: '',
   frete_gratis_acima: 0,
   melhor_envio_ativo: false,
+  pontos_ativo: false, pontos_trocas: true, pontos_cada: 1000, pontos_ganha: 1,
   prazo_troca_dias: null,
   politica_termos: '', politica_privacidade: '', politica_frete: '', politica_trocas: ''
 };

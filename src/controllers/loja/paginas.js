@@ -2,6 +2,7 @@ import { env } from '../../config/env.js';
 import { avisarNaProxima } from '../../middlewares/locais.js';
 import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Catalogo from '../../models/Catalogo.js';
+import * as Configuracao from '../../models/Configuracao.js';
 import * as Conteudo from '../../models/Conteudo.js';
 import * as Produto from '../../models/Produto.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
@@ -71,7 +72,7 @@ export async function cancelar(req, res) {
 export const robots = (req, res) => res.type('text').send(`User-agent: *\nDisallow: /admin\nDisallow: /conta\nDisallow: /carrinho\nDisallow: /checkout\nDisallow: /pedido\nDisallow: /busca\nSitemap: ${env.url}/sitemap.xml\n`);
 export async function sitemap(req, res) {
   const [menu, produtos] = await Promise.all([Catalogo.menu(), Produto.paraSitemap()]);
-  const urls = ['/', '/produtos', '/lancamentos', '/mais-vendidos', '/promocoes', '/avaliacoes', '/contato', ...Object.keys(POLITICAS).map(p => `/politicas/${p}`),
+  const urls = ['/', '/produtos', '/lancamentos', '/mais-vendidos', '/promocoes', '/avaliacoes', '/contato', ...((await Configuracao.carregar()).pontos_ativo ? ['/pontos'] : []), ...Object.keys(POLITICAS).map(p => `/politicas/${p}`),
     ...menu.flatMap(c => [c.url, ...(c.usa_marcas ? [] : c.itens.map(i => i.url))])];
   const linha = (u, data) => `<url><loc>${env.url}${u}</loc>${data ? `<lastmod>${new Date(data).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`;
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => linha(u)).join('')}${produtos.map(p => linha(`/produto/${p.slug}`, p.atualizado_em)).join('')}</urlset>`);

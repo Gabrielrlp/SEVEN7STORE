@@ -26,6 +26,7 @@
       <table><tbody><% if (cfg.pix_percentual > 0) { %><tr class="gratis"><th scope="row">Pix</th><td><%= brl(precoPix(p.preco_final, cfg.pix_percentual)) %></td></tr><% } %>
       <% for (let n = 1; n <= cfg.parcelas; n++) { %><tr><th scope="row"><%= n %>x sem juros</th><td><%= brl(parcela(p.preco_final, n)) %></td></tr><% } %></tbody></table></details>
     <% } %>
+    <% if (!esgotado && pontosDe(p.preco_final)) { %><p class="ganha-pontos"><%- icone('coins') %><span>Compre com a sua conta e ganhe <b><%= pontosDe(p.preco_final) %> <%= pontosDe(p.preco_final) === 1 ? 'ponto' : 'pontos' %></b>. <a href="/pontos">Como funciona</a></span></p><% } %>
     <form id="compra" action="/carrinho" method="post" data-compra data-variacoes="<%= JSON.stringify(variacoes) %>" data-nome="<%= p.nome %>" data-url="<%= urlSite %>/produto/<%= p.slug %>" data-zap="<%= cfg.whatsapp ? zap() : '' %>">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="produto_id" value="<%= p.id %>">
@@ -37,15 +38,18 @@
       <fieldset class="escolha"><legend>Tamanho</legend><% tamanhos.forEach(t => { %><label><input type="radio" name="tamanho_id" value="<%= t.id %>" required<% if (tamanhos.length === 1) { %> checked<% } %>><span><%= t.nome %></span></label><% }) %>
       <% if (medidas) { %><a class="link-medidas" href="#medidas"><%- icone('ruler') %>Tabela de medidas</a><% } %></fieldset>
       <% } %>
-      <p class="estoque" data-estoque aria-live="polite"><% if (esgotado) { %>Produto esgotado no momento.<% } else if (p.mostrar_estoque) { %><%= Number(p.estoque_total) %> <%= Number(p.estoque_total) === 1 ? 'unidade disponível' : 'unidades disponíveis' %><% } %></p>
+      <p class="estoque" data-estoque aria-live="polite"><% if (esgotado) { %>Produto fora de estoque.<% } else if (p.mostrar_estoque) { %><%= Number(p.estoque_total) %> <%= Number(p.estoque_total) === 1 ? 'unidade disponível' : 'unidades disponíveis' %><% } %></p>
+      <% if (!esgotado) { %><div data-acoes-compra>
       <div class="linha-compra">
         <div class="passo"><button type="button" data-passo="-1" aria-label="Diminuir quantidade"><%- icone('minus') %></button><input name="quantidade" value="1" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" aria-label="Quantidade"><button type="button" data-passo="1" aria-label="Aumentar quantidade"><%- icone('plus') %></button></div>
-        <button class="btn btn-forte" name="acao" value="comprar"<% if (esgotado) { %> disabled<% } %>><%- icone('bag-shopping') %>Comprar</button>
+        <button class="btn btn-forte" name="acao" value="comprar"><%- icone('bag-shopping') %>Comprar</button>
       </div>
-      <button class="btn btn-bloco" name="acao" value="adicionar"<% if (esgotado) { %> disabled<% } %>><%- icone('cart-plus') %>Adicionar ao carrinho</button>
+      <button class="btn btn-bloco" name="acao" value="adicionar"><%- icone('cart-plus') %>Adicionar ao carrinho</button>
       <a class="btn btn-zap btn-bloco" data-link-zap href="<%= zap(`Quero comprar: ${p.nome}\n${urlSite}/produto/${p.slug}`) %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %>><%- icone('whatsapp') %>Comprar pelo WhatsApp</a>
+      </div><% } %>
       <p class="resposta-compra" data-resposta aria-live="polite"></p>
     </form>
+    <%- include('../parciais/me-avise', { esgotado }) %>
     <section class="caixa"><h2><%- icone('truck-fast') %>Calcular frete</h2>
       <form class="linha-cep" action="/frete" method="post" data-frete>
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="produto_id" value="<%= p.id %>"><input type="hidden" name="quantidade" value="1">

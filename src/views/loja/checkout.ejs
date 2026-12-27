@@ -42,7 +42,7 @@
   <aside class="resumo" data-parte="resumo">
     <h2>Seu pedido</h2>
     <ul class="mini-itens"><% for (const i of itens) { %><li><span><%= i.quantidade %>x <%= i.nome %><small>Tamanho <%= i.tamanho %>, <%= i.cor %></small></span><b><%= brl(i.preco_final * i.quantidade) %></b></li><% } %></ul>
-    <%- include('../parciais/totais') %>
+    <%- include('../parciais/totais', { mostrarPontos: true }) %>
     <input type="hidden" name="total" value="<%= totais.total %>">
     <% if (temPagamento) { %><button class="btn btn-forte btn-bloco" name="acao" value="confirmar"<% if (!frete) { %> disabled<% } %>><%- icone('lock') %>Confirmar e pagar</button>
     <p class="dica">Ao confirmar, você concorda com os <a href="/politicas/termos" target="_blank">termos de uso</a> e as políticas de <a href="/politicas/trocas-e-devolucoes" target="_blank">trocas</a>, <a href="/politicas/frete" target="_blank">frete</a> e <a href="/politicas/privacidade" target="_blank">privacidade</a>.</p>

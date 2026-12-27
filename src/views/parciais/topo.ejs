@@ -54,7 +54,7 @@
       </nav>
     </details>
     <nav class="atalhos" aria-label="Principal">
-      <% for (const [url, nome] of [['/lancamentos', 'Lançamentos'], ['/mais-vendidos', 'Mais Vendidos'], ['/promocoes', 'Promoções'], ['/contato', 'Contato'], ['/politicas/trocas-e-devolucoes', 'Trocas e Devoluções']]) { %>
+      <% for (const [url, nome] of [['/lancamentos', 'Lançamentos'], ['/mais-vendidos', 'Mais Vendidos'], ['/promocoes', 'Promoções'], ...(cfg.pontos_ativo ? [['/pontos', 'Pontos']] : []), ['/contato', 'Contato'], ['/politicas/trocas-e-devolucoes', 'Trocas e Devoluções']]) { %>
       <a href="<%= url %>"<% if (caminho === url) { %> aria-current="page"<% } %>><%= nome %></a>
       <% } %>
     </nav>

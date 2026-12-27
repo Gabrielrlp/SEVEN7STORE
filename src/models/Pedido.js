@@ -19,7 +19,7 @@ const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const gerarCodigo = () => Array.from({ length: 8 }, () => LETRAS[randomInt(LETRAS.length)]).join('');
 
 const CAMPOS = ['chave_envio', 'origem', 'status', 'cliente_id', 'funcionario_id', 'nome', 'email', 'telefone', 'cep', 'rua', 'numero', 'complemento',
-  'bairro', 'cidade', 'uf', 'subtotal', 'desconto_cupom', 'desconto_pix', 'desconto_manual', 'frete', 'total', 'cupom_id', 'cupom_codigo',
+  'bairro', 'cidade', 'uf', 'pontos_cada', 'pontos_ganha', 'subtotal', 'desconto_cupom', 'desconto_pix', 'desconto_manual', 'frete', 'total', 'cupom_id', 'cupom_codigo',
   'forma_pagamento', 'frete_servico', 'frete_prazo', 'entrega_propria', 'observacao', 'reservado_ate', 'pago_em'];
 
 export async function inserir(dados, itens) {

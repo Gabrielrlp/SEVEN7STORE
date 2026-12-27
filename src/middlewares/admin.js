@@ -1,10 +1,12 @@
 import multer from 'multer';
 import { encerrarSessao } from '../config/sessao.js';
 import * as Avaliacao from '../models/Avaliacao.js';
+import * as AvisoEstoque from '../models/AvisoEstoque.js';
 import * as Conteudo from '../models/Conteudo.js';
 import * as Devolucao from '../models/Devolucao.js';
 import * as Estoque from '../models/Estoque.js';
 import * as Funcionario from '../models/Funcionario.js';
+import * as Pontos from '../models/Pontos.js';
 import { TAMANHO_MAXIMO } from '../services/imagens.js';
 import { MAX_IMAGENS } from '../models/Produto.js';
 import { ErroNegocio } from '../utils/erros.js';
@@ -39,10 +41,11 @@ export async function locaisAdmin(req, res, next) {
   const { pode } = res.locals;
   const contar = (permissao, fn) => pode(permissao) ? fn() : 0;
   if (req.eu && req.method === 'GET') {
-    const [estoque, avaliacoes, mensagens, devolucoes] = await Promise.all([
-      contar('estoque.ver', Estoque.totalBaixos), contar('avaliacoes.moderar', Avaliacao.pendentes), contar('mensagens.ver', Conteudo.naoLidas), contar('pedidos.ver', Devolucao.pendentes)
+    const [estoque, avaliacoes, mensagens, devolucoes, reposicao, brindes] = await Promise.all([
+      contar('estoque.ver', Estoque.totalBaixos), contar('avaliacoes.moderar', Avaliacao.pendentes), contar('mensagens.ver', Conteudo.naoLidas), contar('pedidos.ver', Devolucao.pendentes),
+      contar('mensagens.ver', AvisoEstoque.conversasPendentes), contar('pontos.editar', Pontos.brindesPendentes)
     ]);
-    res.locals.pendentes = { estoque, avaliacoes, mensagens, devolucoes };
+    res.locals.pendentes = { estoque, avaliacoes, mensagens, devolucoes, reposicao, brindes };
   }
   res.locals.pendentes ??= {};
   res.locals.caminho = req.baseUrl + (req.path === '/' ? '' : req.path);

@@ -46,7 +46,7 @@ export async function resumir(req, cfg, { cep = req.session.cep, freteId = req.s
   const subtotal = subtotalDe(itens);
   let cupom = null;
   if (req.session.cupom && itens.length) {
-    cupom = await Cupom.porCodigo(req.session.cupom);
+    cupom = await Cupom.porCodigo(req.session.cupom, { clienteId: req.session.clienteId });
     const problema = problemaCupom(cupom, subtotal);
     if (problema) { avisos.push(`Cupom ${req.session.cupom} retirado. ${problema}`); delete req.session.cupom; cupom = null; }
   }

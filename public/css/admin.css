@@ -112,3 +112,4 @@ input[type=file]{width:100%;min-width:0;padding:10px;border:1px dashed var(--bor
 .duas+h2,.suave+h2{margin-top:22px}.suave+.duas{margin-top:14px}
 .cartao .quebra+.botoes{margin-top:12px}
 .enderecos li>span,.aviso>span{overflow-wrap:anywhere;min-width:0}
+.chave{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.chave>div{flex:1 1 230px}.chave h2{display:flex;gap:10px;align-items:center;margin-bottom:6px}

@@ -4,6 +4,7 @@ import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Cliente from '../../models/Cliente.js';
 import * as Conteudo from '../../models/Conteudo.js';
 import * as Pedido from '../../models/Pedido.js';
+import * as Pontos from '../../models/Pontos.js';
 import { auditar } from '../../services/auditoria.js';
 import { enviarCsv } from '../../services/csv.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
@@ -21,9 +22,9 @@ export async function cliente(req, res) {
   const c = await Cliente.porId(idDaRota(req));
   if (!c) throw naoEncontrado('Cliente não encontrado.');
   await auditar(req, 'consultou', 'cliente', c.id);
-  const [enderecos, pedidos] = await Promise.all([Cliente.enderecos(c.id), Pedido.doCliente(c.id)]);
+  const [enderecos, pedidos, saldo, extrato] = await Promise.all([Cliente.enderecos(c.id), Pedido.doCliente(c.id), Pontos.saldo(c.id), Pontos.extrato(c.id, 15)]);
   const { senha_hash, ...dados } = c;
-  res.render('admin/clientes/ver', { titulo: c.nome, c: dados, enderecos, pedidos });
+  res.render('admin/clientes/ver', { titulo: c.nome, c: dados, enderecos, pedidos, saldo, extrato });
 }
 export async function anonimizar(req, res) {
   const c = await Cliente.porId(idDaRota(req));

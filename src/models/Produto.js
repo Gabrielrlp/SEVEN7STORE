@@ -56,7 +56,7 @@ async function paraCards(produtos) {
     q(`SELECT produto_id, arquivo FROM (SELECT produto_id, arquivo, ROW_NUMBER() OVER (PARTITION BY produto_id ORDER BY ordem, id) AS n
       FROM produto_imagens WHERE produto_id IN (${em(ids)})) f WHERE n = 2`, ids)
   ]);
-  const de = (linhas, p) => linhas.filter(l => l.produto_id === p.id);
+  const de = (linhas, p) => Number(p.estoque_total) || linhas === fotos ? linhas.filter(l => l.produto_id === p.id) : [];
   return produtos.map(p => ({ ...p, tamanhos: de(tamanhos, p).map(l => l.nome), cores: de(cores, p), imagem2: de(fotos, p)[0]?.arquivo }));
 }
 
@@ -136,7 +136,7 @@ export const fotoDaCor = (produto, cor) => `(SELECT arquivo FROM produto_imagens
 /** Itens do carrinho com preço, estoque e medidas atuais. Some o que saiu do catálogo. */
 export async function itensPorVariacao(ids) {
   if (!ids.length) return [];
-  return q(`SELECT pv.id AS variacao_id, pv.estoque, t.nome AS tamanho, c.nome AS cor,
+  return q(`SELECT pv.id AS variacao_id, IF(v.fora_de_estoque = 1, 0, pv.estoque) AS estoque, v.fora_de_estoque, t.nome AS tamanho, c.nome AS cor,
       v.id AS produto_id, v.nome, v.slug, COALESCE(${fotoDaCor('v.id', 'pv.cor_id')}, v.imagem) AS imagem, v.preco, v.preco_final, v.mostrar_estoque,
       v.peso_g, v.altura_cm, v.largura_cm, v.comprimento_cm
     FROM produto_variacoes pv JOIN vw_catalogo v ON v.id = pv.produto_id
@@ -171,10 +171,10 @@ export async function listarAdmin({ busca = '', categoria = null, situacao = '',
   if (categoria) { onde.push('p.categoria_id = ?'); valores.push(categoria); }
   if (situacao === 'ativos') onde.push('p.ativo = 1');
   if (situacao === 'ocultos') onde.push('p.ativo = 0');
-  if (situacao === 'sem-estoque') onde.push('(SELECT COALESCE(SUM(estoque), 0) FROM produto_variacoes WHERE produto_id = p.id AND ativo = 1) = 0');
+  if (situacao === 'sem-estoque') onde.push('(p.fora_de_estoque = 1 OR (SELECT COALESCE(SUM(estoque), 0) FROM produto_variacoes WHERE produto_id = p.id AND ativo = 1) = 0)');
   const sql = onde.join(' AND ');
   const [produtos, { n }] = await Promise.all([
-    q(`SELECT p.id, p.nome, p.slug, p.ativo, p.lancamento, p.destaque, p.promocao, p.vendidos, v.preco, v.preco_final, c.nome AS categoria,
+    q(`SELECT p.id, p.nome, p.slug, p.ativo, p.fora_de_estoque, p.lancamento, p.destaque, p.promocao, p.vendidos, v.preco, v.preco_final, c.nome AS categoria,
         (SELECT arquivo FROM produto_imagens WHERE produto_id = p.id ORDER BY ordem, id LIMIT 1) AS imagem,
         (SELECT COALESCE(SUM(estoque), 0) FROM produto_variacoes WHERE produto_id = p.id AND ativo = 1) AS estoque
       FROM produtos p JOIN vw_precos v ON v.id = p.id JOIN categorias c ON c.id = p.categoria_id
@@ -195,7 +195,7 @@ async function slugLivre(nome, ignorarId = 0) {
 }
 
 const CAMPOS = ['nome', 'descricao', 'tabela_medidas', 'categoria_id', 'subcategoria_id', 'marca_id', 'preco', 'preco_promocional', 'custo',
-  'peso_g', 'altura_cm', 'largura_cm', 'comprimento_cm', 'mostrar_estoque', 'lancamento', 'destaque', 'promocao', 'ativo'];
+  'peso_g', 'altura_cm', 'largura_cm', 'comprimento_cm', 'mostrar_estoque', 'lancamento', 'destaque', 'promocao', 'ativo', 'fora_de_estoque'];
 
 export async function criar(dados) {
   const campos = CAMPOS.filter(c => dados[c] !== undefined);
@@ -220,6 +220,8 @@ export const duplicar = id => transacao(async () => {
 });
 
 export const definirAtivo = (id, ativo) => q('UPDATE produtos SET ativo = ? WHERE id = ?', [ativo ? 1 : 0, id]);
+
+export const definirForaDeEstoque = (id, fora) => q('UPDATE produtos SET fora_de_estoque = ? WHERE id = ?', [fora ? 1 : 0, id]);
 
 /** Exclusão lógica: pedidos antigos continuam apontando para o produto. */
 export const excluir = id => q("UPDATE produtos SET ativo = 0, excluido_em = UTC_TIMESTAMP(), slug = CONCAT('excluido-', id) WHERE id = ?", [id]);

@@ -8,7 +8,7 @@ import * as Pedido from '../models/Pedido.js';
 import * as Produto from '../models/Produto.js';
 import * as imagens from '../services/imagens.js';
 import { provedor } from '../services/pagamentos.js';
-import { parcela, precoPix } from '../services/precos.js';
+import { parcela, pontosDaCompra, precoPix } from '../services/precos.js';
 import * as formatos from '../utils/formatos.js';
 
 const PUBLICO = path.resolve(import.meta.dirname, '../../public');
@@ -35,6 +35,7 @@ export const ajudantes = {
   srcset: imagens.srcset,
   parcela,
   precoPix,
+  pontosDaCompra,
   MAX_IMAGENS: Produto.MAX_IMAGENS,
   icone: nome => NOME_ICONE.test(nome) ? `<svg class="ic" aria-hidden="true" focusable="false"><use href="${asset('icones.svg')}#${nome}"></use></svg>` : '',
   comPagina,
@@ -72,6 +73,8 @@ export async function locaisLoja(req, res, next) {
     logado: Boolean(req.session.clienteId),
     avisosNovos: req.session.clienteId ? await Pedido.avisosNovos(req.session.clienteId) : 0,
     qtdCarrinho: carrinho.reduce((s, i) => s + i.quantidade, 0),
+    // Pontos que um valor em produtos geraria hoje; 0 com o programa desligado.
+    pontosDe: valor => cfg.pontos_ativo ? pontosDaCompra(valor, { cada: cfg.pontos_cada, ganha: cfg.pontos_ganha }) : 0,
     zap: texto => linkWhatsapp(cfg, texto),
     caminho: req.path,
     urlCanonica: env.url + req.path,

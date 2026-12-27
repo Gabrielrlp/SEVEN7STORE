@@ -33,6 +33,9 @@ export function faltaFreteGratis(valorProdutos, acimaDe) {
   return acimaDe > 0 ? Math.max(acimaDe - valorProdutos, 0) : null;
 }
 
+/** Pontos de uma compra: só conta cada faixa completa. */
+export const pontosDaCompra = (valor, { cada, ganha }) => cada > 0 ? Math.floor(Math.max(valor, 0) / cada) * ganha : 0;
+
 export function parcela(valor, vezes) {
   return Math.ceil(valor / Math.max(vezes, 1));
 }

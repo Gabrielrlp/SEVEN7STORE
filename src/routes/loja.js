@@ -3,6 +3,7 @@ import * as carrinho from '../controllers/loja/carrinho.js';
 import * as checkout from '../controllers/loja/checkout.js';
 import * as conta from '../controllers/loja/conta.js';
 import * as paginas from '../controllers/loja/paginas.js';
+import * as pontos from '../controllers/loja/pontos.js';
 import * as vitrine from '../controllers/loja/vitrine.js';
 import { gravarAntesDeRedirecionar, sessaoLoja } from '../config/sessao.js';
 import { exigirCliente } from '../middlewares/cliente.js';
@@ -27,6 +28,7 @@ r.get('/busca', vitrine.busca);
 r.get('/categoria/:categoria', vitrine.categoria);
 r.get('/categoria/:categoria/:sub', vitrine.categoria);
 r.get('/produto/:slug', vitrine.produto);
+r.post('/produto/:slug/avise-me', limites.formulario, vitrine.avisarQuandoChegar);
 
 r.get('/carrinho', carrinho.ver);
 r.post('/carrinho', carrinho.adicionar);
@@ -76,6 +78,9 @@ r.get('/conta/avaliar', conta.telaAvaliar);
 r.post('/conta/avaliar', limites.formulario, conta.avaliar);
 r.get('/conta/meus-dados.json', conta.exportar);
 r.post('/conta/excluir', limites.entrar, conta.excluir);
+
+r.get('/pontos', pontos.ver);
+r.post('/pontos/trocar', limites.checkout, pontos.trocar);
 
 r.get('/avaliacoes', paginas.avaliacoes);
 r.get('/contato', paginas.contato);

@@ -49,6 +49,10 @@ try {
     const { atualizarBannersDeExemplo } = await import('./banners-exemplo.js');
     const n = await atualizarBannersDeExemplo();
     if (n) console.log(`${n} banners de exemplo receberam a nova imagem de celular.`);
+    const { completarProdutos, exemplosDePontos } = await import('./catalogo-exemplo.js');
+    const novos = await completarProdutos();
+    if (novos) console.log(`${novos} produtos de exemplo das áreas novas foram criados.`);
+    if (await exemplosDePontos()) console.log('Programa de pontos ligado com prêmios de exemplo.');
     await pool.end();
   } else await import('./exemplos.js');
   console.log('\nTudo pronto. Agora rode: npm run admin:criar e, depois, npm run dev');

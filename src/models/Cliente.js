@@ -34,16 +34,19 @@ export const removerEndereco = (clienteId, id) => q('DELETE FROM enderecos WHERE
 export async function exportar(id) {
   const cliente = await um('SELECT nome, email, email_confirmado_em, telefone, aceite_politica_em, termos_versao, criado_em FROM clientes WHERE id = ?', [id]);
   const confirmado = cliente.email_confirmado_em ? cliente.email : null;
-  const [enderecosCliente, pedidos, itens, avaliacoes, novidades, mensagens] = await Promise.all([
+  const [enderecosCliente, pedidos, itens, avaliacoes, novidades, mensagens, pontos, trocas, avisosDeEstoque] = await Promise.all([
     q('SELECT apelido, cep, rua, numero, complemento, bairro, cidade, uf FROM enderecos WHERE cliente_id = ?', [id]),
     q(`SELECT codigo, status, nome, email, telefone, cep, rua, numero, complemento, bairro, cidade, uf, subtotal, desconto_cupom, desconto_pix, frete, total, forma_pagamento, criado_em
       FROM pedidos WHERE cliente_id = ?`, [id]),
     q('SELECT p.codigo, i.nome, i.tamanho, i.cor, i.quantidade, i.preco_unitario FROM pedido_itens i JOIN pedidos p ON p.id = i.pedido_id WHERE p.cliente_id = ?', [id]),
     q('SELECT a.nota, a.texto, a.criado_em, p.nome AS produto FROM avaliacoes a JOIN produtos p ON p.id = a.produto_id WHERE a.cliente_id = ?', [id]),
     q('SELECT nome, whatsapp, email, consentimento_em, cancelado_em FROM novidades WHERE email = ?', [confirmado]),
-    q('SELECT assunto, mensagem, telefone, criado_em FROM mensagens WHERE email = ?', [confirmado])
+    q('SELECT assunto, mensagem, telefone, criado_em FROM mensagens WHERE email = ?', [confirmado]),
+    q('SELECT tipo, pontos, motivo, criado_em FROM pontos_movimentos WHERE cliente_id = ? ORDER BY id', [id]),
+    q('SELECT codigo, nome, tipo, pontos, status, criado_em FROM resgates WHERE cliente_id = ? ORDER BY id', [id]),
+    q('SELECT p.nome AS produto, a.nome, a.email, a.whatsapp, a.criado_em, a.chegou_em FROM avisos_estoque a JOIN produtos p ON p.id = a.produto_id WHERE a.email = ?', [confirmado])
   ]);
-  return { cadastro: cliente, enderecos: enderecosCliente, pedidos: pedidos.map(p => ({ ...p, itens: itens.filter(i => i.codigo === p.codigo) })), avaliacoes, novidades, mensagens, observacao: 'Valores em centavos.' };
+  return { cadastro: cliente, enderecos: enderecosCliente, pedidos: pedidos.map(p => ({ ...p, itens: itens.filter(i => i.codigo === p.codigo) })), avaliacoes, novidades, mensagens, pontos, trocas, avisos_de_estoque: avisosDeEstoque, observacao: 'Valores em centavos.' };
 }
 
 /**
@@ -60,7 +63,10 @@ export const anonimizar = (id, { pelaEquipe = false } = {}) => transacao(async (
   if (pelaEquipe || cliente.email_confirmado_em) {
     await q('DELETE FROM novidades WHERE email = ?', [cliente.email]);
     await q('DELETE FROM mensagens WHERE email = ?', [cliente.email]);
+    await q('DELETE FROM avisos_estoque WHERE email = ?', [cliente.email]);
   }
+  await q('UPDATE cupons SET ativo = 0 WHERE cliente_id = ?', [id]);
+  await q("UPDATE resgates SET status = 'cancelado' WHERE cliente_id = ? AND status = 'pendente'", [id]);
   await q("DELETE FROM tokens WHERE tipo IN ('senha_cliente', 'confirmar_email') AND usuario_id = ?", [id]);
   await q("DELETE FROM sessoes WHERE area = 'loja' AND usuario_id = ?", [id]);
   await q(`UPDATE pedidos SET nome = 'Cliente removido', email = NULL, telefone = NULL, cep = NULL, rua = NULL, numero = NULL, complemento = NULL, bairro = NULL, observacao = NULL WHERE cliente_id = ?`, [id]);

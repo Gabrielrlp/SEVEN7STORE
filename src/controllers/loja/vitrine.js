@@ -1,12 +1,14 @@
 import { env } from '../../config/env.js';
 import * as Avaliacao from '../../models/Avaliacao.js';
 import * as Catalogo from '../../models/Catalogo.js';
+import * as AvisoEstoque from '../../models/AvisoEstoque.js';
+import * as Cliente from '../../models/Cliente.js';
 import * as Conteudo from '../../models/Conteudo.js';
 import * as Produto from '../../models/Produto.js';
-import { comPagina } from '../../middlewares/locais.js';
-import { naoEncontrado } from '../../utils/erros.js';
+import { avisarNaProxima, comPagina } from '../../middlewares/locais.js';
+import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { url as urlImagem } from '../../services/imagens.js';
-import { centavos, linhaUnica } from '../../utils/validacao.js';
+import { centavos, email, idOpcional, linhaUnica, telefoneOpcional, texto, validar, z } from '../../utils/validacao.js';
 
 export async function inicio(req, res) {
   const [banners, categorias, lancamentos, vendidos, destaques, avaliacoes] = await Promise.all([
@@ -76,8 +78,8 @@ export async function produto(req, res) {
     tamanhos: unicos('tamanho_id', v => ({ id: v.tamanho_id, nome: v.tamanho })),
     cores: unicos('cor_id', v => ({ id: v.cor_id, nome: v.cor, hex: v.hex })),
     // A quantidade exata só vai para a página se o admin ligou essa opção.
-    variacoes: variacoes.map(v => ({ id: v.id, t: v.tamanho_id, c: v.cor_id, tem: v.estoque > 0, ...(p.mostrar_estoque && { n: v.estoque }) })),
-    cep: req.session.cep || '',
+    variacoes: variacoes.map(v => ({ id: v.id, t: v.tamanho_id, c: v.cor_id, tem: !p.fora_de_estoque && v.estoque > 0, ...(p.mostrar_estoque && { n: v.estoque }) })),
+    cep: req.session.cep || '', contato: (req.session.clienteId && await Cliente.porId(req.session.clienteId)) || {},
     dadosEstruturados: {
       '@context': 'https://schema.org', '@type': 'Product', name: p.nome, description: p.descricao.slice(0, 5000), sku: String(p.id),
       url: `${env.url}/produto/${p.slug}`, image: imagens.map(i => env.url + urlImagem(i.arquivo, 1000)), ...(p.marca && { brand: { '@type': 'Brand', name: p.marca } }),
@@ -87,4 +89,27 @@ export async function produto(req, res) {
       }
     }
   });
+}
+
+const Aviso = z.object({
+  nome: texto(120, 2), email: z.preprocess(v => linhaUnica(v) || null, z.union([z.null(), email], 'Informe um e-mail válido.')), whatsapp: telefoneOpcional, variacao_id: idOpcional
+});
+/** "Me avise quando houver reposição." */
+export async function avisarQuandoChegar(req, res) {
+  const p = await Produto.porSlug(req.params.slug);
+  if (!p) throw naoEncontrado('Esse produto não está mais disponível.');
+  try {
+    if (!req.body.site) {
+      const d = validar(Aviso, req.body);
+      if (!d.email && !d.whatsapp) throw new ErroNegocio('Informe o e-mail ou o WhatsApp para receber o aviso.');
+      const variacao = d.variacao_id && (await Produto.variacoes(p.id)).find(v => v.id === d.variacao_id);
+      if (!p.fora_de_estoque && (variacao ? variacao.estoque > 0 : Number(p.estoque_total) > 0)) throw new ErroNegocio('Boa notícia: essa peça já está disponível.');
+      await AvisoEstoque.pedir({ produtoId: p.id, variacaoId: variacao?.id || null, nome: d.nome, email: d.email, whatsapp: d.whatsapp });
+    }
+    avisarNaProxima(req, 'Combinado! Você recebe um aviso assim que a peça chegar.');
+  } catch (erro) {
+    if (!(erro instanceof ErroNegocio)) throw erro;
+    avisarNaProxima(req, Object.values(erro.campos)[0] || erro.message, 'erro');
+  }
+  res.redirect(303, `/produto/${p.slug}`);
 }

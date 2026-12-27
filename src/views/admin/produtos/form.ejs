@@ -1,7 +1,7 @@
 <%- include('../topo') %>
 <% const edita = pode('produtos.editar'), campo = c => include('../../parciais/campo', { campo: c }), marcar = (nome, rotulo) => include('../campo-marcar', { nome, rotulo, valor: dados[nome] }); %>
 <p class="volta"><a href="/admin/produtos"><%- icone('chevron-left') %>Produtos</a></p>
-<div class="titulo"><h1><%= titulo %></h1><% if (atual) { %><span class="botoes"><span class="status <%= atual.ativo ? 'status-entregue' : '' %>"><%= atual.ativo ? 'Visível' : 'Oculto' %></span><% if (atual.ativo) { %><a class="btn" href="/produto/<%= atual.slug %>" target="_blank" rel="noopener"><%- icone('arrow-up-right-from-square') %>Ver no site</a><% } %></span><% } %></div>
+<div class="titulo"><h1><%= titulo %></h1><% if (atual) { %><span class="botoes"><span class="status <%= atual.ativo ? 'status-entregue' : '' %>"><%= atual.ativo ? 'Visível' : 'Oculto' %></span><% if (atual.fora_de_estoque) { %><span class="status alerta">Fora de estoque</span><% } %><% if (atual.ativo) { %><a class="btn" href="/produto/<%= atual.slug %>" target="_blank" rel="noopener"><%- icone('arrow-up-right-from-square') %>Ver no site</a><% } %></span><% } %></div>
 <%- include('../../parciais/mensagem') %>
 <% if (atual) { %><nav class="abas" aria-label="Partes do produto"><a href="#dados">Dados</a><a href="#fotos">Fotos (<%= fotos.length %>)</a><a href="#variacoes">Tamanhos, cores e estoque</a></nav><% } %>
 <form id="dados" action="/admin/produtos/<%= atual ? atual.id : 'novo' %>" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -21,7 +21,7 @@
 <section class="cartao"><h2>Pacote para o frete</h2><div class="campos quatro">
 <% for (const [nome, rotulo] of [['peso_g', 'Peso (g)'], ['altura_cm', 'Altura (cm)'], ['largura_cm', 'Largura (cm)'], ['comprimento_cm', 'Comprimento (cm)']]) { %><%- campo({ nome, rotulo, tipo: 'number', attrs: { min: 1, inputmode: 'numeric' }, classe: 'c1' }) %><% } %></div></section>
 <section class="cartao"><h2>Exibição</h2>
-<%- atual ? marcar('ativo', 'Visível no site') : '' %><%- marcar('lancamento', 'Lançamento') %><%- marcar('destaque', 'Destaque: aparece na página inicial enquanto não há vendas suficientes') %><%- marcar('promocao', 'Em promoção') %><%- marcar('mostrar_estoque', 'Mostrar a quantidade em estoque para o cliente') %></section>
+<%- atual ? marcar('ativo', 'Visível no site') : '' %><%- marcar('fora_de_estoque', 'Fora de estoque: continua no site, sem o botão de comprar, e o cliente pode pedir para ser avisado') %><%- marcar('lancamento', 'Lançamento') %><%- marcar('destaque', 'Destaque: aparece na página inicial enquanto não há vendas suficientes') %><%- marcar('promocao', 'Em promoção') %><%- marcar('mostrar_estoque', 'Mostrar a quantidade em estoque para o cliente') %></section>
 <% if (edita) { %><p class="botoes fixo"><button class="btn btn-forte"><%= atual ? 'Salvar dados' : 'Criar e enviar fotos' %></button></p><% } %>
 </fieldset></form>
 

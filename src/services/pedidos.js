@@ -10,6 +10,7 @@ import { ErroNegocio, naoEncontrado } from '../utils/erros.js';
 import { STATUS_PEDIDO } from '../utils/formatos.js';
 import * as email from './email.js';
 import * as pagamentos from './pagamentos.js';
+import * as pontos from './pontos.js';
 import { calcularTotais, problemaCupom, subtotalDe } from './precos.js';
 
 const avisar = (nome, ...dados) => { email[nome](...dados).catch(email.registrarFalha); };
@@ -46,10 +47,12 @@ export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCod
     if (repetido) return repetido;
     const itens = await montarItens(linhas);
     if (itens.length !== linhas.length) throw new ErroNegocio('Um dos produtos saiu do catálogo. Confira o carrinho.', { status: 409 });
+    const parado = itens.find(i => i.fora_de_estoque);
+    if (parado) throw new ErroNegocio(`${parado.nome} ficou fora de estoque. Confira o carrinho.`, { status: 409 });
 
     let cupom = null;
     if (cupomCodigo) {
-      cupom = await Cupom.porCodigo(cupomCodigo, { travar: true });
+      cupom = await Cupom.porCodigo(cupomCodigo, { travar: true, clienteId });
       const problema = problemaCupom(cupom, subtotalDe(itens));
       if (problema) throw new ErroNegocio(problema, { status: 409 });
     }
@@ -57,9 +60,11 @@ export async function criarDoSite({ linhas, comprador, endereco, forma, cupomCod
     if (totais.total !== totalVisto) throw new ErroNegocio('Os valores mudaram desde que você abriu esta página. Confira o novo total e confirme.', { status: 409 });
     if (totais.total <= 0) throw new ErroNegocio('O total do pedido precisa ser maior que zero.');
 
+    // Só ganha pontos quem está com a conta aberta. A regra de hoje fica guardada no pedido.
+    const regra = clienteId ? pontos.regra(cfg) : null;
     const novo = await Pedido.inserir({
       ...comprador, ...endereco, ...totais, chave_envio: chaveEnvio, origem: 'site', cliente_id: clienteId, forma_pagamento: forma,
-      cupom_id: cupom?.id, cupom_codigo: cupom?.codigo, frete_servico: frete.nome, frete_prazo: frete.prazo, entrega_propria: frete.propria ? 1 : 0,
+      cupom_id: cupom?.id, cupom_codigo: cupom?.codigo, frete_servico: frete.nome, frete_prazo: frete.prazo, entrega_propria: frete.propria ? 1 : 0, pontos_cada: regra?.cada, pontos_ganha: regra?.ganha,
       reservado_ate: new Date(Date.now() + cfg.minutos_reserva * 60_000)
     }, itens);
     if (cupom) await Cupom.usar(cupom.id);
@@ -124,7 +129,9 @@ export async function mudarStatus(pedidoId, novo, { autor, funcionarioId = null,
     });
     await Pedido.registrar(pedidoId, novo, autor, nota);
     await Produto.recalcularVendidos(itens.map(i => i.produto_id));
-    return { ...await Pedido.porId(pedidoId), anterior: atual.status };
+    const mudado = await Pedido.porId(pedidoId);
+    await pontos.acertar(mudado);
+    return { ...mudado, anterior: atual.status };
   });
   if (novo === 'cancelado') await pagamentos.cancelarAbertos(pedidoId);
   if (novo === 'pago') avisar('pagamentoConfirmado', pedido);
@@ -161,7 +168,9 @@ export async function confirmarPagamento(pedidoId) {
     await Pedido.atualizar(pedidoId, { status: 'pago', pago_em: new Date(), alerta });
     await Pedido.registrar(pedidoId, 'pago', 'Pagamento on-line', alerta || 'Pago depois do prazo; estoque reservado novamente');
     await Produto.recalcularVendidos(itens.map(i => i.produto_id));
-    return Pedido.porId(pedidoId);
+    const pago = await Pedido.porId(pedidoId);
+    await pontos.acertar(pago);
+    return pago;
   });
   if (atrasado) avisar(atrasado.alerta ? 'pagoSemEstoque' : 'pagamentoConfirmado', atrasado);
 }
@@ -241,6 +250,7 @@ export async function resolverDevolucao(devolucaoId, { acao, resposta, reporEsto
       await Produto.recalcularVendidos(doPedido.map(i => i.produto_id));
       // Por último: se o provedor recusar, a transação inteira é desfeita.
       if (reembolso > 0) porFora = !await pagamentos.reembolsar(pedido.id, reembolso, `devolucao-${d.id}`);
+      await pontos.acertar(await Pedido.porId(pedido.id));
     } else {
       await Devolucao.resolver(d.id, { status: destino, resposta, funcionarioId: funcionario.id });
     }

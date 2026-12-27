@@ -7,7 +7,7 @@ const ICONES = {
     truck-fast magnifying-glass user bars xmark trash plus minus star check circle-check circle-info triangle-exclamation
     rotate-left ruler lock filter house box tags warehouse receipt users image ticket percent gear message bullhorn
     user-tie shield-halved clock-rotate-left right-from-bracket eye eye-slash copy pen download arrow-up arrow-down chart-column
-    arrow-up-right-from-square store key palette magnifying-glass-plus barcode address-book id-badge headset`.split(/\s+/),
+    arrow-up-right-from-square store key palette magnifying-glass-plus barcode address-book id-badge headset ban bell gift coins`.split(/\s+/),
   brands: ['whatsapp', 'instagram', 'tiktok', 'pix', 'cc-visa', 'cc-mastercard']
 };
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calcularTotais, descontoCupom, faltaFreteGratis, pacote, parcela, precoPix, problemaCupom } from '../../src/services/precos.js';
+import { calcularTotais, descontoCupom, faltaFreteGratis, pacote, parcela, pontosDaCompra, precoPix, problemaCupom } from '../../src/services/precos.js';
 
 const cupom = extra => ({ ativo: 1, tipo: 'percentual', valor: 10, minimo: 0, limite_uso: null, usos: 0, inicio: null, fim: null, ...extra });
 const itens = [{ preco_final: 9990, quantidade: 2 }, { preco_final: 5000, quantidade: 1 }];
@@ -29,6 +29,11 @@ test('quanto falta para o frete grátis', () => {
   assert.equal(faltaFreteGratis(10000, 0), null);
   assert.equal(faltaFreteGratis(10000, 29990), 19990);
   assert.equal(faltaFreteGratis(30000, 29990), 0);
+});
+
+test('pontos: só faixas completas, sem número negativo', () => {
+  const regra = { cada: 1000, ganha: 2 };
+  assert.deepEqual([999, 1000, 19990, 0, -500].map(v => pontosDaCompra(v, regra)), [0, 2, 38, 0, 0]);
 });
 
 test('preço no Pix, parcela e pacote', () => {

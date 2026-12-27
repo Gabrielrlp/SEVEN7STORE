@@ -8,6 +8,7 @@ import * as Cliente from '../../models/Cliente.js';
 import { auditar } from '../../services/auditoria.js';
 import * as pagamentos from '../../services/pagamentos.js';
 import { Endereco } from '../loja/checkout.js';
+import { acertar } from '../../services/pontos.js';
 import * as pedidos from '../../services/pedidos.js';
 import { ErroNegocio, naoEncontrado } from '../../utils/erros.js';
 import { brl, FORMAS_PAGAMENTO, ORIGENS, STATUS_PEDIDO } from '../../utils/formatos.js';
@@ -78,6 +79,7 @@ export async function reembolsar(req, res) {
     // Se outra pessoa reembolsou enquanto a tela estava aberta, o valor disponível mudou.
     if (await pagamentos.reembolsavel(p.id) !== d.disponivel) throw new ErroNegocio('Esse pagamento já teve um reembolso. Confira o valor e tente de novo.', { status: 409 });
     await pagamentos.reembolsar(p.id, d.valor, `reembolso-${p.id}-${d.disponivel}`);
+    await acertar(await Pedido.porId(p.id));
     await Pedido.registrar(p.id, p.status, req.eu.nome, `Reembolso de ${brl(d.valor)}`);
   });
   await auditar(req, 'reembolsou', 'pedido', p.id, null, { valor: d.valor });

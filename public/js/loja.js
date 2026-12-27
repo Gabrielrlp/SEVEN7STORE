@@ -16,6 +16,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && menu.open) { menu.open = false; $('summary', menu).focus(); }
 });
 
+// Confirmação antes de gastar pontos.
+document.addEventListener('submit', e => { if (e.target.dataset.confirmar && !confirm(e.target.dataset.confirmar)) e.preventDefault(); });
+
 // Botões − e +
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-passo]');
@@ -141,7 +144,8 @@ if ($('[data-catalogo]')) {
 const compra = $('[data-compra]');
 if (compra) {
   const variacoes = JSON.parse(compra.dataset.variacoes);
-  const estoque = $('[data-estoque]'), resposta = $('[data-resposta]'), linkZap = $('[data-link-zap]'), quantidade = compra.elements.quantidade;
+  const estoque = $('[data-estoque]'), resposta = $('[data-resposta]'), linkZap = $('[data-link-zap]'), quantidade = compra.elements.quantidade || { value: 1, dataset: {} };
+  const acoes = $('[data-acoes-compra]'), meAvise = $('[data-me-avise]');
   const valor = nome => Number(new FormData(compra).get(nome)) || null;
   const rotulo = nome => $(`[name=${nome}]:checked + span`, compra)?.textContent.trim();
   const escolhida = () => variacoes.find(v => v.t === valor('tamanho_id') && v.c === valor('cor_id'));
@@ -154,12 +158,16 @@ if (compra) {
     const v = escolhida();
     if (t && c) {
       const falta = !v?.tem;
+      // Sem a combinação: sai o botão de comprar e entra o "me avise".
+      if (acoes) { acoes.hidden = falta; meAvise.hidden = !falta; document.body.classList.toggle('sem-peca', falta); }
+      meAvise.querySelector('[name=variacao_id]').value = falta && v ? v.id : '';
+      $('[data-me-avise-peca]').textContent = falta && v ? `Você será avisado sobre: tamanho ${rotulo('tamanho_id') || 'único'}, ${rotulo('cor_id') || $('.cor-unica b')?.textContent || ''}.` : '';
       estoque.classList.toggle('falta', falta);
-      estoque.textContent = falta ? 'Essa combinação está esgotada.' : v.n === undefined ? '' : v.n === 1 ? '1 unidade disponível' : `${v.n} unidades disponíveis`;
+      estoque.textContent = falta ? 'Essa combinação está fora de estoque.' : v.n === undefined ? '' : v.n === 1 ? '1 unidade disponível' : `${v.n} unidades disponíveis`;
       $$('button[name=acao]').filter(b => b.form === compra).forEach(b => { b.disabled = falta; });
       if (v?.n) { quantidade.dataset.max = Math.min(v.n, 20); if (Number(quantidade.value) > v.n) quantidade.value = v.n; }
     }
-    if (compra.dataset.zap) {
+    if (compra.dataset.zap && linkZap) {
       const partes = [rotulo('tamanho_id') && `tamanho ${rotulo('tamanho_id')}`, rotulo('cor_id'), `${quantidade.value} un.`].filter(Boolean).join(', ');
       linkZap.href = `${compra.dataset.zap}?text=${encodeURIComponent(`Quero comprar: ${compra.dataset.nome}, ${partes}\n${compra.dataset.url}`)}`;
     }
@@ -184,6 +192,8 @@ if (compra) {
     } catch { resposta.textContent = 'Sem conexão. Tente de novo.'; }
   });
   atualizar();
+  // Veio do botão "Me avise" da lista: abre o formulário.
+  if (location.hash === '#me-avise' && !meAvise.hidden) $('details', meAvise).open = true;
 
   const frete = $('[data-frete]'), opcoes = $('[data-opcoes-frete]');
   frete.addEventListener('submit', async e => {

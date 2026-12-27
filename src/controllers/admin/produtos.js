@@ -14,7 +14,7 @@ const Dados = z.object({
   categoria_id: id, subcategoria_id: idOpcional, marca_id: idOpcional,
   preco: dinheiro(1), preco_promocional: dinheiroOpcional, custo: dinheiroOpcional,
   peso_g: inteiro(1, 50000), altura_cm: inteiro(1, 200), largura_cm: inteiro(1, 200), comprimento_cm: inteiro(1, 200),
-  mostrar_estoque: marcado, lancamento: marcado, destaque: marcado, promocao: marcado, ativo: marcado
+  mostrar_estoque: marcado, lancamento: marcado, destaque: marcado, promocao: marcado, ativo: marcado, fora_de_estoque: marcado
 });
 
 async function daRota(req) {
@@ -75,6 +75,13 @@ export async function visibilidade(req, res) {
   await Produto.definirAtivo(p.id, !p.ativo);
   await auditar(req, p.ativo ? 'ocultou' : 'publicou', 'produto', p.id);
   avisarNaProxima(req, p.ativo ? 'Produto oculto.' : 'Produto visível no site.');
+  res.redirect('/admin/produtos');
+}
+export async function disponibilidade(req, res) {
+  const p = await daRota(req);
+  await Produto.definirForaDeEstoque(p.id, !p.fora_de_estoque);
+  await auditar(req, p.fora_de_estoque ? 'voltou a vender' : 'marcou como fora de estoque', 'produto', p.id);
+  avisarNaProxima(req, p.fora_de_estoque ? 'Produto à venda de novo. Quem pediu aviso será informado se houver peças no estoque.' : 'Produto fora de estoque. Ele continua no site, por último nas listas e sem o botão de comprar.');
   res.redirect('/admin/produtos');
 }
 export async function excluir(req, res) {

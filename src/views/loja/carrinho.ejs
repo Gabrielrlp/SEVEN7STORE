@@ -38,7 +38,7 @@
     <form class="linha-cep" action="/carrinho/cupom" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>">
       <label for="cupom">Cupom</label><% if (cupom) { %><p class="cupom-ativo"><%- icone('ticket') %><b><%= cupom.codigo %></b></p><input type="hidden" name="codigo" value=""><button class="btn">Retirar</button><% } else { %><input id="cupom" name="codigo" maxlength="30" placeholder="Código" autocomplete="off" required><button class="btn"><%- icone('ticket') %>Aplicar</button><% } %></form>
     <% if (faltaFrete !== null) { %><div class="meta-frete"><p><%- icone('truck-fast') %><% if (faltaFrete) { %><span>Faltam <b><%= brl(faltaFrete) %></b> para o frete grátis</span><% } else { %><b class="gratis">Você ganhou frete grátis</b><% } %></p><progress max="<%= cfg.frete_gratis_acima %>" value="<%= cfg.frete_gratis_acima - faltaFrete %>" aria-label="Progresso para o frete grátis"></progress></div><% } %>
-    <%- include('../parciais/totais') %>
+    <%- include('../parciais/totais', { mostrarPontos: true }) %>
     <% if (cfg.pix_percentual > 0) { %><p class="total-pix"><%- icone('pix') %><span><b><%= brl(totalPix) %></b> pagando com Pix</span></p><% } %>
     <a class="btn btn-forte btn-bloco" href="/checkout"><%- icone('lock') %>Finalizar compra</a>
     <a class="btn btn-zap btn-bloco" href="<%= zap(`Quero comprar:\n${itens.map(i => `${i.quantidade}x ${i.nome}, tamanho ${i.tamanho}, ${i.cor}`).join('\n')}`) %>" <% if (cfg.whatsapp) { %>target="_blank" rel="noopener"<% } %>><%- icone('whatsapp') %>Fechar pelo WhatsApp</a>

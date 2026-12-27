@@ -34,19 +34,23 @@ O valor e o prazo aparecem antes da compra, de acordo com o CEP. Confira o ender
 
 Você tem 7 dias, contados do recebimento, para desistir da compra feita pelo site. Os detalhes estão em Trocas e devoluções.
 
-## 7. Uso do site
+## 7. Programa de pontos
+
+Quando o programa estiver ativo, as compras feitas com a conta aberta geram pontos, conforme a regra mostrada na página Pontos. Os pontos não valem dinheiro, não podem ser vendidos nem passados para outra pessoa, e são retirados se a compra for cancelada ou devolvida. A loja pode mudar os prêmios e a regra, ou encerrar o programa, avisando antes no site.
+
+## 8. Uso do site
 
 É proibido tentar acessar áreas restritas, usar robôs que prejudiquem o site, publicar conteúdo ofensivo ou falso nas avaliações e usar dados de outra pessoa. Podemos bloquear contas que descumpram estas regras.
 
-## 8. Marcas e imagens
+## 9. Marcas e imagens
 
 O nome, a logo, as fotos e os textos do site não podem ser usados sem autorização. As marcas dos produtos pertencem aos seus donos.
 
-## 9. Mudanças nestes termos
+## 10. Mudanças nestes termos
 
 Se os termos mudarem, pediremos um novo aceite quando você entrar na conta. Para compras já feitas, valem os termos aceitos na época.
 
-## 10. Lei e foro
+## 11. Lei e foro
 
 Valem as leis brasileiras, em especial o Código de Defesa do Consumidor. Qualquer disputa pode ser levada ao foro da cidade onde você mora.`;
 
@@ -63,6 +67,8 @@ const privacidade = `Esta política explica quais dados pessoais usamos, para qu
 - Pagamento: recebemos só a situação, o valor e o código do pagamento. Não recebemos nem guardamos o número do cartão. Base legal: execução de contrato.
 - Mensagens e avaliações: o que você escreve para nós. Base legal: execução de contrato e legítimo interesse em atender você.
 - Novidades: nome, e-mail e WhatsApp, só se você autorizar. Base legal: consentimento.
+- Aviso de reposição: nome e o e-mail ou WhatsApp que você deixar, só para avisar que a peça chegou. Base legal: consentimento.
+- Programa de pontos: pontos ganhos e trocados. Base legal: execução de contrato.
 - Segurança: endereço IP e registros de acesso, para evitar fraude e invasão. Base legal: legítimo interesse e obrigação legal.
 
 ## 3. Com quem compartilhamos
@@ -87,6 +93,7 @@ Usamos apenas cookies necessários: um mantém o carrinho e a sua conta aberta, 
 - Conta: enquanto ela existir. Você pode excluí-la quando quiser.
 - Pedidos: pelo prazo exigido pelas leis fiscais e de defesa do consumidor. Depois da exclusão da conta, eles ficam sem o seu nome, contato e endereço.
 - Novidades: até você cancelar.
+- Aviso de reposição: apagado até 90 dias depois do aviso.
 
 ## 6. Seus direitos
 

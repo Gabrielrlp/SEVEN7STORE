@@ -42,6 +42,7 @@
   </section>
   <aside class="resumo"><h2>Resumo</h2>
     <%- include('../parciais/totais', { totais: p, frete: { valor: p.frete }, cupom: { codigo: p.cupom_codigo } }) %>
+    <% if (pontos) { %><p class="ganha-pontos"><%- icone('coins') %><span><% if (['aguardando_pagamento'].includes(p.status)) { %>Pague e ganhe<% } else { %>Você ganhou<% } %> <b><%= pontos %> <%= pontos === 1 ? 'ponto' : 'pontos' %></b><% if (cfg.pontos_ativo) { %>. <a href="/pontos">Ver prêmios</a><% } %></span></p><% } %>
     <p><b>Pagamento:</b> <%= FORMAS_PAGAMENTO[p.forma_pagamento] %></p>
     <% if (p.rua) { %><p><b>Entrega:</b> <%= p.rua %>, <%= p.numero %><%= p.complemento ? `, ${p.complemento}` : '' %>, <%= p.bairro %>, <%= p.cidade %>/<%= p.uf %>, <%= cep(p.cep) %></p><% } %>
     <% if (p.frete_servico) { %><p><b>Envio:</b> <%= p.frete_servico %><%= p.frete_prazo ? `, ${p.frete_prazo}` : '' %></p><% } %>

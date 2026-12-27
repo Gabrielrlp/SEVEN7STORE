@@ -51,8 +51,8 @@ export async function cupom(req, res) {
     return res.redirect('/carrinho');
   }
   const { itens } = await Carrinho.resumir(req, res.locals.cfg);
-  const problema = problemaCupom(await Cupom.porCodigo(codigo), subtotalDe(itens));
-  if (problema) avisarNaProxima(req, problema, 'erro');
+  const problema = problemaCupom(await Cupom.porCodigo(codigo, { clienteId: req.session.clienteId }), subtotalDe(itens));
+  if (problema) avisarNaProxima(req, codigo.startsWith('PONTOS-') && !req.session.clienteId ? 'Entre na sua conta para usar o cupom trocado por pontos.' : problema, 'erro');
   else { req.session.cupom = codigo; avisarNaProxima(req, `Cupom ${codigo} aplicado.`); }
   res.redirect('/carrinho');
 }
